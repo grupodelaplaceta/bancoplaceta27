@@ -1,19 +1,4 @@
-# Banco de La Placeta
-
-## Nueva interfaz (v4)
-
-La interfaz se ha rediseñado por completo para que parezca una banca oficial en el bolsillo. El backend (sesión cifrada, proxy `/api/bank`, firma, idempotencia y lista blanca) se mantiene igual.
-
-- **Diseño**: colores planos (azul marino corporativo, verde para ingresos, terracota para cuentas junior), sin sombras ni degradados, tipografía del sistema.
-- **Móvil**: barra inferior con Inicio, Movimientos, Transferir (botón central), Tarjetas y Más.
-- **Escritorio**: barra lateral con las mismas secciones.
-- **Transferir**: tres pasos (destinatario con comprobación del IBAN, importe y programación, confirmación). Un reintento nunca duplica el envío.
-- **Más**: recibos fiscales, avisos, seguridad (sesiones abiertas) y ajustes (tema y ocultar importes).
-- **Fuera de la app de cliente**: organigrama, presupuestos, consola de entidad y pasarela de pago. Sus rutas API siguen en `app/api` por si se quieren reactivar.
-
-Las pantallas viven en `app/bp/` (`Inicio`, `Movimientos`, `Transferir`, `Tarjetas`, `Mas`, `Detalle`) con componentes comunes en `app/bp/kit.js`. Los colores y tamaños están en `app/globals.css`, en variables `:root`.
-
----
+# Banca La Placeta
 
 Banca online de La Placeta sobre la **API v1 de Placeta One** (`https://placetaone.vercel.app/openapi.json`), con acceso mediante **PlacetaID**. Next.js 14 (App Router), sin base de datos.
 
@@ -144,6 +129,22 @@ scripts/                  mock-api.mjs, smoke.mjs
 - **Organigrama**: árbol de unidades y puestos con búsqueda; crear unidades/puestos, nombrar, cesar, permisos, cerrar.
 - **Presupuestos**: presupuesto, comprometido, pagado y disponible por unidad y ejercicio; reparto mensual; fijar, repartir en 12 meses, reasignar; pestañas de gastos, recurrentes, solicitudes, nóminas y tareas, fondos y planes, subvenciones y bonos.
 - **Consola** (sección Entidad): todas las demás operaciones del API agrupadas por área.
+
+## Ayuda, solicitudes, legales y NFC
+
+- **Ayuda** (`#/ayuda` en la app y `/ayuda` público): guías paso a paso (contratar cuenta, préstamo, bono RBU, subvención, diseños, NFC, firma, códigos de error…). El contenido está en `lib/help.js`; en móvil sale en «Más → Ayuda».
+- **Solicitar** (`#/solicitar`): un único sitio con los flujos de alta, cada uno con su guía.
+- **Textos legales** (`/legal/<slug>`): términos, privacidad, aviso legal, condiciones de cuentas y tarjetas, cookies. **Son textos modelo: que los revise tu asesor legal** y completa el titular en «Aviso legal».
+- **Códigos de error** `PZ-…` (`lib/errors.js`): se muestran en cada error y en los pagos rechazados; la tabla está en Ayuda → «Códigos de error».
+- **Cobrar con NFC** (cuentas de empresa e institucionales): importe → acercar tarjeta → firmar con el círculo → `cargo_crear` (+ `cargo_liquidar` opcional). Usa Web NFC (solo Chrome para Android con HTTPS); si no hay lector se escribe la referencia a mano. Un navegador **no puede leer ni emular una tarjeta EMV**: lee la etiqueta NDEF/serie de una tarjeta que lleve su referencia (formato inferido: texto, `ref:XXX` o URL). Confírmalo con tu entidad.
+- Portada: en PC es una web con acceso a «Banca online»; en móvil (≤900 px) es una pantalla tipo app con botón de entrar.
+
+## Diseño
+
+- **PC = web**: barra lateral flotante, portada de Inicio con resumen e información («Bueno saber») y pie de página; antes de entrar, una web pública con producto, seguridad, preguntas frecuentes y acceso.
+- **Móvil = app**: cabecera compacta, barra inferior flotante, hojas que suben desde abajo e instalable como PWA.
+- **Tipografías**: Sora (títulos) y Plus Jakarta Sans (texto), vía `next/font`. Colores en `:root` de `app/globals.css` (lila claro, `--grad` morado).
+- **Animaciones** (`app/components/PayStatus.js`): pantalla de carga de marca (`BrandLoader`, también `app/loading.js`) y estados de pago `PayStatus`: procesando, aceptado, rechazado y pendiente. Se usan en las transferencias y en la vista previa de la ventana de pago (pestaña Marca, con botones para probar cada estado). Respetan «reducir movimiento».
 
 ## Avisos
 

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { appBase, readPending, setDip, sameOrigin, isApp } from '../../../../lib/session'
+import { appBase, readPending, setDip, sameOrigin } from '../../../../lib/session'
 import { startSession } from '../../../../lib/login'
 import { cleanDip, isDip } from '../../../../lib/validate'
 import { hit } from '../../../../lib/ratelimit'
@@ -17,7 +17,7 @@ export async function POST(req) {
   const dip = cleanDip((await req.formData().catch(() => null))?.get('dip'))
   if (!isDip(dip)) return back('El DIP no es válido.')
   const r = NextResponse.redirect(base + '/', 303)
-  const err = await startSession(r, { uid: p.uid, name: p.name, dip, verify: true, remember: isApp(req) })
+  const err = await startSession(r, { uid: p.uid, name: p.name, dip, verify: true })
   if (err) return back(err)
   setDip(r, String(p.uid), dip); r.cookies.delete('pid_pending')
   return r

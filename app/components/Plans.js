@@ -2,17 +2,21 @@
 import { useState } from 'react'
 import { useRes, api, newKey } from '../../lib/client'
 import { list, pick, eur, fmtDate, facts } from '../../lib/shape'
+import { kindOf, HIDE_PLAN_TABS } from '../../lib/kinds'
 import { useApp, Badge, Skel, ErrorBox, Empty, Icon, Spinner, Tabs, KV } from './ui'
 
 export default function Plans() {
-  const [tab, setTab] = useState('plans')
-  const { can } = useApp()
+  const { can, accounts, iban, hint } = useApp()
+  const [tab, setTab] = useState(hint?.tab || 'plans')
+  const hide = HIDE_PLAN_TABS[kindOf(accounts.find((a) => a.iban === iban)?.raw)] || []
+  const items = [['plans', 'Planes y suscripciones'], ['rbu', 'RBU'], ...(can('me:contratar') ? [['req', 'Solicitudes']] : [])].filter(([k]) => !hide.includes(k))
+  const shown = items.some(([k]) => k === tab) ? tab : items[0][0]
   return (
     <section className="panel">
-      <Tabs value={tab} onChange={setTab} items={[['plans', 'Planes y suscripciones'], ['rbu', 'RBU'], ...(can('me:contratar') ? [['req', 'Solicitudes']] : [])]} />
-      {tab === 'plans' && <PlanList />}
-      {tab === 'rbu' && <Rbu />}
-      {tab === 'req' && <Requests />}
+      <Tabs value={shown} onChange={setTab} items={items} />
+      {shown === 'plans' && <PlanList />}
+      {shown === 'rbu' && <Rbu />}
+      {shown === 'req' && <Requests />}
     </section>
   )
 }
@@ -26,7 +30,7 @@ const Generic = ({ item, icon, title, sub, amount, extra, exclude = [] }) => (
         {amount !== undefined && <strong className="amt sens">{amount}</strong>}
         {extra}
       </summary>
-      <KV rows={facts(item, exclude, 'EUR')} />
+      <KV rows={facts(item, exclude, 'PZ')} />
     </details>
   </li>
 )
@@ -44,8 +48,8 @@ function PlanList() {
       <ul className="rows">
         {items.map((p, i) => (
           <Generic key={p.id || i} item={p} icon="cal" title={T[p.tipo] || pick(p, ['nombre', 'tipo'], 'Plan')}
-            sub={[p.cuotas_pendientes !== undefined && `${p.cuotas_pendientes} cuotas pendientes`, p.proximo && 'próximo ' + fmtDate(p.proximo)].filter(Boolean).join(' · ') || ' '}
-            amount={p.principal !== undefined ? eur(p.principal) : undefined} extra={<Badge s={p.estado} />} exclude={['id']} />
+            sub={[p.cuotas !== undefined && `${p.cuotas} cuotas`, p.cuotas_pendientes !== undefined && `${p.cuotas_pendientes} pendientes`, (p.proxima || p.proximo) && 'próxima ' + fmtDate(p.proxima || p.proximo)].filter(Boolean).join(' · ') || ' '}
+            amount={(p.capital ?? p.principal) !== undefined ? eur(p.capital ?? p.principal) : undefined} extra={<Badge s={p.estado} />} exclude={['id']} />
         ))}
       </ul>
     </>
@@ -74,7 +78,7 @@ function Rbu() {
         {items.map((b, i) => {
           const id = String(b.id ?? b.ref ?? i), amt = pick(b, ['importe', 'amount', 'valor'])
           return (
-            <Generic key={id} item={b} icon="gift" title={pick(b, ['nombre', 'concepto', 'periodo'], 'Bono RBU')} sub={pick(b, ['fecha', 'periodo', 'expira'], ' ')} amount={amt !== undefined ? eur(amt) : undefined} exclude={['id']}
+            <Generic key={id} item={b} icon="gift" title={b.semana ? 'Bono RBU · semana del ' + fmtDate(b.semana) : pick(b, ['nombre', 'concepto'], 'Bono RBU')} sub={b.caduca ? 'caduca ' + fmtDate(b.caduca) : ' '} amount={amt !== undefined ? eur(amt) : undefined} exclude={['id']}
               extra={<>{<Badge s={pick(b, ['estado', 'status'])} />}{!done(b) && can('me:transfer') && <button className="chipbtn" disabled={busy === id} onClick={(e) => { e.preventDefault(); claim(id) }}>{busy === id ? <Spinner /> : 'Reclamar'}</button>}</>} />
           )
         })}
@@ -84,35 +88,22 @@ function Rbu() {
 }
 
 function Requests() {
-  const { tick, bump, toast } = useApp()
+  const { tick, openAlta } = useApp()
   const r = useRes('requests', tick)
   const items = list(r.data, 'solicitudes')
-  const [tipo, setTipo] = useState('prestamo'), [importe, setImporte] = useState(''), [cuotas, setCuotas] = useState('12'), [motivo, setMotivo] = useState('')
-  const [busy, setBusy] = useState(false), [err, setErr] = useState(null), [key, setKey] = useState(newKey)
-  const submit = async (e) => {
-    e.preventDefault(); setBusy(true); setErr(null)
-    const body = tipo === 'prestamo' ? { tipo, importe: Number(String(importe).replace(',', '.')), cuotas: Number(cuotas), motivo } : { tipo, motivo }
-    try { await api('requests', { method: 'POST', body, idem: key }); setKey(newKey()); setImporte(''); setMotivo(''); toast('Solicitud enviada: queda pendiente'); bump() }
-    catch (x) { if (x.definitive) setKey(newKey()); setErr(x) } finally { setBusy(false) }
-  }
   return (
     <>
-      <form onSubmit={submit}>
-        <div className="field-row">
-          <label>Qué quieres solicitar<select value={tipo} onChange={(e) => setTipo(e.target.value)}><option value="prestamo">Un préstamo</option><option value="cuenta">Una cuenta</option></select></label>
-          {tipo === 'prestamo' && <label>Importe (€)<input inputMode="decimal" value={importe} onChange={(e) => setImporte(e.target.value)} placeholder="3000" /></label>}
-        </div>
-        {tipo === 'prestamo' && <label>Cuotas<input type="number" min="1" max="360" value={cuotas} onChange={(e) => setCuotas(e.target.value)} /></label>}
-        <label>Motivo <small className="muted">(opcional)</small><input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={200} placeholder="Ej. Reforma" /></label>
-        <ErrorBox error={err} />
-        <div className="sheet-f" style={{ justifyContent: 'flex-start' }}><button className="btn primary" disabled={busy || (tipo === 'prestamo' && !importe.trim())}>{busy ? <Spinner /> : 'Enviar solicitud'}</button></div>
-      </form>
+      <div className="sheet-f" style={{ justifyContent: 'flex-start' }}>
+        <button className="btn primary" onClick={() => openAlta('prestamo')}><Icon n="plus" size={18} />Solicitar un préstamo</button>
+        <button className="btn" onClick={() => openAlta('cuenta')}><Icon n="plus" size={18} />Contratar una cuenta</button>
+      </div>
+      <p className="muted s">Antes de enviar cualquier solicitud verás los datos del producto y el contrato para aceptarlo.</p>
       <h4 className="mt">Mis solicitudes</h4>
       <ErrorBox error={r.error} onRetry={r.reload} />
       {r.loading && !r.data && <Skel n={2} />}
       {r.data && !items.length && <Empty icon="doc" title="Sin solicitudes" text="Las solicitudes quedan pendientes hasta que la entidad las resuelva." />}
       <ul className="rows">
-        {items.map((s, i) => <Generic key={s.id || i} item={s} icon="doc" title={s.tipo === 'prestamo' ? 'Préstamo' : s.tipo === 'cuenta' ? 'Cuenta' : 'Solicitud'} sub={pick(s, ['motivo', 'creado', 'fecha'], ' ')} amount={s.importe !== undefined ? eur(s.importe) : undefined} extra={<Badge s={s.estado} />} exclude={['id']} />)}
+        {items.map((s, i) => <Generic key={s.id || i} item={s} icon="doc" title={s.tipo === 'prestamo' ? 'Préstamo' : s.tipo === 'cuenta' ? 'Cuenta' : 'Solicitud'} sub={pick(s, ['motivo'], '') || (s.creada ? fmtDate(s.creada) : ' ')} amount={s.importe !== undefined ? eur(s.importe) : undefined} extra={<Badge s={s.estado} />} exclude={['id']} />)}
       </ul>
     </>
   )

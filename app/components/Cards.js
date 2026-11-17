@@ -7,10 +7,12 @@ import { useApp, Badge, Skel, ErrorBox, Empty, Icon, Modal, Spinner, Tabs, KV } 
 const isOff = (st) => /susp|block|bloq|cancel|expir|caduc/i.test(st || '')
 
 export default function Cards() {
-  const [tab, setTab] = useState('cards')
+  const { hint } = useApp()
+  const [tab, setTab] = useState(hint?.tab || 'cards')
   return (
     <section className="stack">
       <Tabs value={tab} onChange={setTab} items={[['cards', 'Mis tarjetas'], ['shop', 'Tienda de diseños'], ['mine', 'Mis diseños']]} />
+      {tab === 'cards' && <p className="nfc-note"><Icon n="nfc" size={18} /><span>Con una tarjeta activa puedes <b>pagar por NFC</b> acercándola al terminal del comercio. <a className="link" href="#/ayuda/pagar-nfc">Cómo funciona</a></span></p>}
       {tab === 'cards' && <MyCards />}
       {tab === 'shop' && <Shop />}
       {tab === 'mine' && <Owned />}
@@ -43,6 +45,7 @@ function MyCards() {
                 <span className="plastic-num mono">••••&nbsp;••••&nbsp;••••&nbsp;{c.ultimos4 || '••••'}</span>
                 <span className="plastic-bot">
                   <span><small>Tipo</small><b>{pick(c, ['tipo'], 'Tarjeta')}</b></span>
+                  {c.caduca && <span><small>Caduca</small><b>{fmtDate(c.caduca, { month: '2-digit', year: '2-digit' })}</b></span>}
                   {c.diseno && <span><small>Diseño</small><b>{c.diseno}</b></span>}
                 </span>
               </div>

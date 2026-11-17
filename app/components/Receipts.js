@@ -22,7 +22,7 @@ export default function Receipts() {
             <li key={t.id || i}>
               <button className="row" onClick={() => setOpen(t)}>
                 <span className="dot in"><Icon n="receipt" size={18} /></span>
-                <span className="row-m"><b>{pick(t, ['numero', 'referencia', 'ref', 'codigo'], txTitle(t) === 'Movimiento' ? 'Recibo' : txTitle(t))}</b><small>{fmtDate(txDate(t))} {pick(t, ['estado', 'status']) && <Badge s={pick(t, ['estado', 'status'])} />}</small></span>
+                <span className="row-m"><b>{pick(t, ['numero', 'referencia', 'ref', 'codigo'], txTitle(t) === 'Movimiento' ? 'Recibo' : txTitle(t))}</b><small>{fmtDate(txDate(t))}{t.vence ? ' · vence ' + fmtDate(t.vence) : ''} {pick(t, ['estado', 'status']) && <Badge s={pick(t, ['estado', 'status'])} />}</small></span>
                 {amt !== undefined && <strong className="amt sens">{eur(amt, t.moneda)}</strong>}
               </button>
             </li>
@@ -42,8 +42,8 @@ function ReceiptModal({ item, iban, onClose }) {
     <Modal title="Recibo" onClose={onClose}>
       <div className="print-area">
         <div className="print-head"><b>Banca La Placeta</b><span>Recibo · {iban}</span></div>
-        <KV rows={facts(item, [], item.moneda || 'EUR')} />
-        {cert && (<><h4 className="mt">Certificado de cálculo</h4><KV rows={facts(cert, [], 'EUR')} /></>)}
+        <KV rows={facts(item, [], item.moneda || 'PZ')} />
+        {cert && (<><h4 className="mt">Certificado de cálculo</h4><KV rows={facts(cert, [], 'PZ')} /></>)}
       </div>
       <ErrorBox error={err} />
       <div className="sheet-f no-print">

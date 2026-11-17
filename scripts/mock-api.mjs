@@ -47,7 +47,7 @@ const checkouts = {}
 const origins = [{ origin: 'https://app.tubanco.es', estado: 'aprobado', entorno: 'produccion' }, { origin: 'https://pendiente.example', estado: 'pendiente', entorno: 'pruebas' }]
 const products = [{ codigo: 'CTA-AHO', nombre: 'Cuenta Ahorro Plus', descripcion: 'Remunera tu ahorro.', cuota_mensual: 0, interes: 2.5, saldo_minimo: 100 }, { codigo: 'CTA-EMP', nombre: 'Cuenta Empresa', descripcion: 'Para negocios, con pasarela de cobro.', cuota_mensual: 5 }]
 const hits = []
-let gastoSeq = 100
+let cargoSeq = 0; const cargos = {}; let gastoSeq = 100
 const ORG = { cip: 'CIP-00000001', unidades: [
   { id: 'U1', nombre: 'Ayuntamiento', puestos: [{ id: 'P1', nombre: 'Alcalde/sa', nombramientos: [{ dip: '12345678Z', nombre: 'Ana Pérez', desde: '2026-01-01' }] }],
     hijos: [
@@ -85,6 +85,8 @@ http.createServer(async (req, res) => {
   if (req.method === 'GET' && p === 'bk/presupuestos') { if (!signedOk()) return; const un = u.searchParams.get('unidad'); return send(res, 200, { unidad: un, ejercicio: Number(u.searchParams.get('ejercicio')) || 2026, presupuesto: 120000, comprometido: 30000, pagado: 45000, disponible: 45000, meses: Array.from({ length: 12 }, (_, i) => ({ mes: i + 1, presupuesto: 10000, pagado: i < 4 ? 11250 : 0 })) }) }
   if (req.method === 'POST' && /^bk\/(branding|comercio)\/logo$/.test(p)) { if (!signedOk()) return; return send(res, 201, { ok: true, bytes: rawBuf.length, tipo: req.headers['content-type'].split(';')[0], tiene_logo: raw.includes('name="logo"') }) }
   if (req.method === 'POST' && p === 'bk/gastos') { if (!signedOk()) return; let b = {}; try { b = JSON.parse(raw) } catch {} return send(res, 201, { id: 'G-' + (++gastoSeq), estado: 'propuesto', ...b }) }
+  if (req.method === 'POST' && p === 'bk/tarjetas/cargos') { if (!signedOk()) return; let b = {}; try { b = JSON.parse(raw) } catch {} if (/NOFONDOS/i.test(b.card_ref || '')) return send(res, 422, { error: 'Saldo insuficiente en la tarjeta' }); const id = 'CG-' + (++cargoSeq); cargos[id] = { id, estado: 'autorizado', ...b }; return send(res, 201, { id, estado: 'autorizado', importe: b.importe }) }
+  { const m = /^bk\/tarjetas\/cargos\/([\w-]+)\/(liquidar|liberar)$/.exec(p); if (req.method === 'POST' && m) { if (!signedOk()) return; const c = cargos[m[1]]; if (!c) return send(res, 404, { error: 'Cargo no encontrado' }); c.estado = m[2] === 'liquidar' ? 'liquidado' : 'liberado'; return send(res, 200, c) } }
   // Rutas de entidad (bk/*) aún sin simular: exigen clave y firma y devuelven lo que llegó (para probar la app).
   if ((p.startsWith('bk/') && !p.startsWith('bk/checkouts') && p !== 'bk/origenes') || /^(accounts|transfers|designs)(\/|$)/.test(p)) {
     if (!signedOk()) return

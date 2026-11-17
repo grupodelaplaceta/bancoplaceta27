@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { appBase, readDip, setPending, isApp } from '../../lib/session'
+import { appBase, readDip, setPending } from '../../lib/session'
 import { startSession } from '../../lib/login'
 
 export const dynamic = 'force-dynamic'
@@ -41,7 +41,7 @@ export async function GET(req) {
   if (!dip) { const r = NextResponse.redirect(base + '/dip'); setPending(r, { uid, name }); r.cookies.delete('pid_state'); return r }
 
   const r = NextResponse.redirect(base + '/')
-  const err = await startSession(r, { uid, name, dip, remember: isApp(req) })
+  const err = await startSession(r, { uid, name, dip })
   if (err) return fail(err)
   r.cookies.delete('pid_state')
   return r

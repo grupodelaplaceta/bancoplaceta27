@@ -2,11 +2,13 @@
 import { useMemo } from 'react'
 import { useRes } from '../../lib/client'
 import { list, sortTx, signed, txDate, toDate, eur, account, greeting } from '../../lib/shape'
+import { kindOf, QUICK, ACTIONS, KIND_LABEL } from '../../lib/kinds'
 import { useApp, AccountCard, TxRow, FlowChart, Skel, ErrorBox, Empty, Icon, CopyBtn, KV } from './ui'
 
 export default function Overview() {
-  const { name, accounts, iban, setIban, tick, go, openTransfer, openAccount, openDetail, unread, can } = useApp()
+  const { name, accounts, iban, setIban, tick, go, openTransfer, openAlta, openDetail, unread, can } = useApp()
   const cur = accounts.find((a) => a.iban === iban) || accounts[0]
+  const raw = cur?.raw
   const tx = useRes(iban ? `accounts/${iban}/transactions?limite=100` : null, tick)
   const det = useRes(iban ? `accounts/${iban}` : null, tick)
   const prev = useRes('previsiones', tick)
@@ -30,13 +32,17 @@ export default function Overview() {
 
   return (
     <div className="stack">
-      <section className="hello">
+      <section className="hero" aria-label="Resumen">
         <div>
-          <p className="muted">{greeting()}, {String(name).split(' ')[0]}</p>
+          <p className="hi">{greeting()}, {String(name).split(' ')[0]}</p>
           <div className="net sens">{totals.length ? totals.map(([c, v]) => eur(v, c)).join(' + ') : '—'}</div>
-          <small className="muted">Saldo total en {accounts.length} {accounts.length === 1 ? 'cuenta' : 'cuentas'}</small>
+          <small>Saldo total en {accounts.length} {accounts.length === 1 ? 'cuenta' : 'cuentas'}</small>
+          <div className="hero-a">
+            {can('me:transfer') && <button className="btn" onClick={() => openTransfer()}><Icon n="send" size={18} />Transferir</button>}
+            <button className="btn ghost" onClick={() => go('movements')}><Icon n="list" size={18} />Movimientos</button>
+          </div>
         </div>
-        {can('me:transfer') && <button className="btn primary" onClick={() => openTransfer()}><Icon n="send" size={18} />Transferir</button>}
+        <div className="hero-art" aria-hidden="true"><i /><i /><i /></div>
       </section>
 
       {unread > 0 && (
@@ -51,15 +57,17 @@ export default function Overview() {
         <div className="sec-h"><h2>Tus cuentas</h2></div>
         <div className="cards-row">
           {accounts.map((a) => <AccountCard key={a.iban} acc={a} active={a.iban === iban} onClick={() => setIban(a.iban)} />)}
-          {can('me:contratar') && <button className="pcard add" onClick={openAccount}><Icon n="plus" size={22} /><span>Abrir cuenta nueva</span></button>}
+          {can('me:contratar') && <button className="pcard add" onClick={() => openAlta('cuenta')}><Icon n="plus" size={22} /><span>Abrir cuenta nueva</span></button>}
         </div>
       </section>
 
       <section className="quick" aria-label="Acciones rápidas">
-        <button className="qa" onClick={() => go('cards')}><Icon n="card" />Tarjetas</button>
-        <button className="qa" onClick={() => go('receipts')}><Icon n="receipt" />Recibos</button>
-        <button className="qa" onClick={() => go('plans')}><Icon n="gift" />Planes y ayudas</button>
-        {cur && <div className="qa ghostqa"><span className="s muted">IBAN</span><b className="mono">{cur.iban}</b><CopyBtn text={cur.iban} /></div>}
+        {(QUICK[kindOf(raw)] || QUICK.personal).map((id) => {
+          const x = ACTIONS[id]; if (x.needs && !can(x.needs)) return null
+          const run = () => (x.view ? go(x.view) : x.run === 'transfer' ? openTransfer() : x.run === 'schedule' ? openTransfer({ schedule: true }) : openAlta('cuenta'))
+          return <button key={id} className="qa" onClick={run}><Icon n={x.icon} />{x.label}</button>
+        })}
+        {cur && <div className="qa ghostqa"><span className="s muted">{KIND_LABEL[kindOf(raw)]}</span><b className="mono">{cur.iban}</b><CopyBtn text={cur.iban} /></div>}
       </section>
 
       {cur && (
@@ -100,6 +108,16 @@ export default function Overview() {
           <ul className="rows">{next.map((t, i) => <TxRow key={t.id || i} t={t} iban={iban} onClick={() => openDetail('Previsión', t)} />)}</ul>
         </section>
       )}
+
+      <section aria-label="Información útil">
+        <div className="sec-h"><h2>Bueno saber</h2></div>
+        <div className="info">
+          <div className="tip"><span className="tip-i"><Icon n="shield" size={22} /></span><b>Pagos que nunca se duplican</b><p>Si se corta la conexión, vuelve a pulsar enviar: el banco reconoce la operación y no la cobra dos veces.</p></div>
+          <div className="tip"><span className="tip-i"><Icon n="eye" size={22} /></span><b>Modo discreto</b><p>Pulsa el ojo de la parte superior para ocultar saldos cuando haya alguien mirando tu pantalla.</p></div>
+          <div className="tip"><span className="tip-i"><Icon n="bell" size={22} /></span><b>Avisos al momento</b><p>Cada ingreso o cargo en tus cuentas aparece en Avisos, sin tener que buscarlo.</p></div>
+          <div className="tip dark"><span className="tip-i"><Icon n="download" size={22} /></span><b>Llévala en el móvil</b><p>Instala La Placeta y ábrela a pantalla completa, como una app, desde tu pantalla de inicio.</p></div>
+        </div>
+      </section>
     </div>
   )
 }

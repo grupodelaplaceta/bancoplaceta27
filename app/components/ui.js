@@ -1,5 +1,6 @@
 'use client'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { errInfo } from '../../lib/errors'
 import { eur, fmtDate, statusTone, statusText, signed, txTitle, txDate, dayKey, tone, pick } from '../../lib/shape'
 
 export const AppCtx = createContext(null)
@@ -43,7 +44,28 @@ const P = {
   cal: 'M3 5h18v16H3zM3 10h18M8 2v4M16 2v4',
   users: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
   gift: 'M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z',
+  tree: 'M12 3v5M5 21v-5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5M12 8v6M3 21h4M10 21h4M17 21h4M9 3h6v5H9z',
+  pie: 'M21 12A9 9 0 1 1 12 3v9zM15 3.5A9 9 0 0 1 20.5 9H15z',
+  code: 'M16 18l6-6-6-6M8 6l-6 6 6 6M14 4l-4 16',
+  brush: 'M18.4 2.6a2 2 0 0 1 3 3L11 16l-4 1 1-4zM3 21c3 0 5-1 5-4',
   doc: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8',
+  help: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01',
+  book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5V21h16',
+  scale: 'M12 3v18M5 21h14M5 7l-3 8a4 4 0 0 0 6 0zM19 7l-3 8a4 4 0 0 0 6 0zM5 7h14',
+  fingerprint: 'M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4M14 13.12c0 2.38 0 6.38-1 8.88M17.29 21.02c.12-.6.43-2.3.5-3.02M2 12a10 10 0 0 1 18-6M21.8 16c.2-2 .131-5.354 0-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2M8.65 22c.21-.66.45-1.32.57-2M9 6.8a6 6 0 0 1 9 5.2v2',
+  volume: 'M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13',
+  volumeoff: 'M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6',
+  news: 'M4 4h13a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2zM19 8h2v10a2 2 0 0 1-2 2M8 8h7M8 12h7M8 16h4',
+  chart: 'M3 3v18h18M7 15l4-4 3 3 5-6',
+  phone: 'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2',
+  spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
+  user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  wallet: 'M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14h.01',
+  building: 'M4 21V5l8-3 8 3v16M9 21v-5h6v5M9 9h.01M15 9h.01M9 13h.01M15 13h.01',
+  cash: 'M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 12h.01M18 12h.01',
+  nfc: 'M6 8.3a8 8 0 0 1 0 7.4M10 5.7a12 12 0 0 1 0 12.6M14 3.2a16 16 0 0 1 0 17.6M18 1a20 20 0 0 1 0 22',
+  signdoc: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4',
+  menu: 'M4 7h16M4 12h16M4 17h10',
 }
 export const Icon = ({ n, size = 20, className }) => (
   <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]} /></svg>
@@ -84,9 +106,17 @@ export const Skel = ({ n = 3 }) => <div className="skels" aria-busy="true">{Arra
 
 export function ErrorBox({ error, onRetry }) {
   if (!error) return null
+  const i = errInfo(error)
   return (
-    <div className="err" role="alert"><Icon n="alert" size={18} /><span>{error.message || String(error)}</span>
-      {onRetry && <button className="link" onClick={onRetry}>Reintentar</button>}</div>
+    <div className="err" role="alert">
+      <Icon n="alert" size={18} />
+      <div className="err-b">
+        <span>{error.message || String(error)}</span>
+        {i && <small className="err-h">{i.hint}</small>}
+        {i && <span className="err-c"><code>{i.code}{i.bank ? ' · ' + i.bank : ''}</code><CopyBtn text={i.code + (i.bank ? ' ' + i.bank : '')} label="Copiar código" /><a className="link" href="#/ayuda">¿Qué significa?</a></span>}
+      </div>
+      {onRetry && <button className="link" onClick={onRetry}>Reintentar</button>}
+    </div>
   )
 }
 export const Empty = ({ icon = 'info', title, text, children }) => (

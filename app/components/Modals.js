@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { api, useRes, newKey } from '../../lib/client'
 import { list, pick, eur, facts, signed, txTitle, parseAmount } from '../../lib/shape'
 import { useApp, Modal, Icon, ErrorBox, Spinner, CopyBtn, KV } from './ui'
+import { PayStatus } from './PayStatus'
+import { SignCircle } from './Sign'
 
 const localInput = (d) => { const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}` }
 
@@ -42,22 +44,26 @@ export function TransferModal({ preset, onClose }) {
   }, [dest])
 
   const send = async () => {
-    setBusy(true); setErr(null)
+    setBusy(true); setErr(null); setStep('sending')
     const payload = { desde_iban: from, hacia_iban: dest, importe: n, concepto: memo.trim(), ...(sched && { fecha: when_.toISOString(), ...(every && { periodicidad_dias: Number(every) }) }) }
     const sig = JSON.stringify(payload)
     if (key.current.sig !== sig) key.current = { sig, k: newKey() } // mismo envío → misma clave → nunca se duplica
     try {
-      const d = await api(sched ? 'transfers/scheduled' : 'transfers', { method: 'POST', body: payload, idem: key.current.k })
+      const [d] = await Promise.all([api(sched ? 'transfers/scheduled' : 'transfers', { method: 'POST', body: payload, idem: key.current.k }), new Promise((r) => setTimeout(r, 1100))])
       setRes(d)
       if (save && !benef.some((b) => b.iban === dest)) api('beneficiaries', { method: 'POST', body: { alias: alias.trim() || dest, iban: dest }, idem: newKey() }).catch(() => {})
       bumpAll(); setStep('done')
-    } catch (e) { if (e.definitive) key.current = { sig: '', k: '' }; setErr(e); setStep('form') } finally { setBusy(false) }
+    } catch (e) {
+      await new Promise((r) => setTimeout(r, 600))
+      setErr(e)
+      if (e.definitive) { key.current = { sig: '', k: '' }; setStep('rejected') } // el banco la rechaza: no se ha cobrado nada
+      else setStep('pending') // sin respuesta: puede haberse hecho; reintentar con la misma clave no duplica
+    } finally { setBusy(false) }
   }
-
   const mine = accounts.filter((x) => x.iban !== from)
   const id = res && String(pick(res, ['transaccion', 'programada', 'id'], ''))
   return (
-    <Modal title={step === 'done' ? (sched ? 'Transferencia programada' : 'Transferencia enviada') : step === 'confirm' ? 'Confirma los datos' : sched ? 'Programar transferencia' : 'Nueva transferencia'} onClose={onClose}>
+    <Modal title={step === 'sending' ? 'Enviando' : step === 'rejected' ? 'No se ha enviado' : step === 'pending' ? 'Sin confirmar' : step === 'done' ? (sched ? 'Transferencia programada' : 'Transferencia enviada') : step === 'confirm' ? 'Confirma los datos' : sched ? 'Programar transferencia' : 'Nueva transferencia'} onClose={onClose}>
       {step === 'form' && (
         <form onSubmit={(e) => { e.preventDefault(); if (!problem) setStep('confirm') }}>
           <div className="seg" role="tablist" aria-label="Cuándo">
@@ -73,7 +79,7 @@ export function TransferModal({ preset, onClose }) {
           </label>
           {look && !look.error && <p className={'lookup ' + (look.existe ? 'ok' : 'no')}>{look.existe ? `✓ Cuenta encontrada${look.titular ? ' · titular ' + look.titular : ''}${look.entidad ? ' · entidad ' + look.entidad : ''}` : 'No existe ninguna cuenta con ese IBAN.'}</p>}
           {(!!benef.length || !!mine.length) && !to && <div className="chips">{[...mine.map((x) => ['Mía', x.iban]), ...benef.map((b) => [b.alias || '', b.iban])].slice(0, 6).map(([t, i]) => <button type="button" className="chipbtn" key={i} onClick={() => setTo(i)}>{t && <b>{t}</b>}{i}</button>)}</div>}
-          <label>Importe ({a?.currency || 'EUR'})
+          <label>Importe (Pz)
             <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" className="big-in" />
           </label>
           <label>Concepto <small className="muted">(opcional)</small>
@@ -100,37 +106,31 @@ export function TransferModal({ preset, onClose }) {
           </div>
           <p className="hint ok"><Icon n="info" size={14} /> Si se corta la conexión puedes volver a pulsar enviar: el banco no duplicará el pago.</p>
           <ErrorBox error={err} />
-          <div className="sheet-f"><button className="btn" onClick={() => setStep('form')} disabled={busy}>Volver</button><button className="btn primary" onClick={send} disabled={busy}>{busy ? <Spinner /> : (sched ? 'Programar ' : 'Enviar ') + eur(n, a?.currency)}</button></div>
+          <SignCircle onSigned={send} busy={busy} label={sched ? 'Toca el círculo para firmar y programar' : 'Toca el círculo para firmar y enviar'} />
+          <div className="sheet-f"><button className="btn" onClick={() => setStep('form')} disabled={busy}>Volver</button></div>
+        </>
+      )}
+      {step === 'sending' && <PayStatus state="processing" amount={eur(n, a?.currency)} title={sched ? 'Programando…' : 'Enviando tu dinero…'} text="No cierres esta pantalla." />}
+      {step === 'rejected' && (
+        <>
+          <PayStatus state="rejected" amount={eur(n, a?.currency)} title="Transferencia rechazada" error={err} text={err?.message || 'El banco no ha aceptado la operación.'} />
+          <div className="sheet-f"><button className="btn" onClick={onClose}>Cerrar</button><button className="btn primary" onClick={() => setStep('form')}>Corregir y reintentar</button></div>
+        </>
+      )}
+      {step === 'pending' && (
+        <>
+          <PayStatus state="pending" amount={eur(n, a?.currency)} title="No hemos recibido respuesta" error={err} text="La conexión se ha cortado. Puede que el envío sí se haya hecho: reintenta, el banco no lo duplicará." />
+          <div className="sheet-f"><button className="btn" onClick={onClose}>Cerrar</button><button className="btn primary" onClick={send}>Reintentar</button></div>
         </>
       )}
       {step === 'done' && (
         <>
-          <div className="done"><span className="done-i"><Icon n="check" size={30} /></span><b>{eur(n, a?.currency)}</b><span className="muted">{sched ? 'programados para' : 'enviados a'} <span className="mono">{sched ? when_.toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : dest}</span></span></div>
+          <PayStatus state="ok" amount={eur(n, a?.currency)} title={sched ? 'Transferencia programada' : 'Transferencia enviada'}
+            text={<>{sched ? 'Programada para ' : 'Enviada a '}<span className="mono">{sched ? when_.toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' }) : dest}</span></>} />
           {id && <KV rows={[[sched ? 'Programación' : 'Transacción', <span className="mono">{id}</span>]]} />}
           <div className="sheet-f">{id && <CopyBtn text={id} label="Copiar referencia" />}<button className="btn primary" onClick={onClose}>Listo</button></div>
         </>
       )}
-    </Modal>
-  )
-}
-
-/* ---------- Abrir una cuenta personal propia (máximo 3 por entidad) ---------- */
-export function OpenAccountModal({ onClose }) {
-  const { afterOpen, accounts } = useApp()
-  const [nombre, setNombre] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(null), [key, setKey] = useState(newKey)
-  const go = async (e) => {
-    e.preventDefault(); setBusy(true); setErr(null)
-    try { const d = await api('accounts', { method: 'POST', body: { nombre: nombre.trim() }, idem: key }); await afterOpen(pick(d, ['cuenta', 'iban'])) }
-    catch (x) { if (x.definitive) setKey(newKey()); setErr(x); setBusy(false) }
-  }
-  return (
-    <Modal title="Abrir cuenta nueva" onClose={onClose}>
-      <form onSubmit={go}>
-        <p className="muted">Se abre una cuenta personal a tu nombre. Puedes tener hasta 3 por entidad{accounts.length ? ` (ahora tienes ${accounts.length})` : ''}.</p>
-        <label>Nombre de la cuenta<input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} placeholder="Cuenta de ahorro" /></label>
-        <ErrorBox error={err} />
-        <div className="sheet-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy || !nombre.trim()}>{busy ? <Spinner /> : 'Abrir cuenta'}</button></div>
-      </form>
     </Modal>
   )
 }
@@ -145,7 +145,7 @@ export function DetailModal({ title, item, onClose }) {
       <div className="print-area">
         <div className="print-head"><b>Banca La Placeta</b><span>{title} · {iban}</span></div>
         {isTx && <div className="confirm-amt">{n < 0 ? '' : '+'}{eur(n, item.moneda || item.currency)}<small>{txTitle(item)}</small></div>}
-        <KV rows={facts(item, isTx ? ['importe', 'concepto', 'descripcion'] : [], item.moneda || 'EUR')} />
+        <KV rows={facts(item, isTx ? ['importe', 'concepto', 'descripcion'] : [], item.moneda || 'PZ')} />
       </div>
       <div className="sheet-f no-print">
         <button className="btn" onClick={() => window.print()}><Icon n="print" size={18} />Imprimir</button>

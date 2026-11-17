@@ -7,7 +7,7 @@ import { useApp, Skel, ErrorBox, Empty, Icon, Spinner, KV } from './ui'
 export default function Security() {
   const { info, tick, bump, toast, can, name } = useApp()
   const r = useRes('sessions', tick)
-  const items = list(r.data, 'sesiones')
+  const items = list(r.data, 'sesiones').filter((s) => !s.revocada)
   const [sure, setSure] = useState(false), [busy, setBusy] = useState(false)
   const closeOthers = async () => {
     setBusy(true)
@@ -29,7 +29,7 @@ export default function Security() {
         <ul className="rows">
           {items.map((s, i) => (
             <li key={s.id || i}><div className="row static"><span className="dot in"><Icon n="lock" size={18} /></span>
-              <span className="row-m"><b>{pick(s, ['dispositivo', 'origen', 'descripcion'], 'Sesión ' + (i + 1))}</b><small>{[s.creada && 'desde ' + fmtDateTime(s.creada), s.expira && 'caduca ' + fmtDateTime(s.expira)].filter(Boolean).join(' · ') || ' '}</small></span></div></li>
+              <span className="row-m"><b>{pick(s, ['cliente', 'dispositivo', 'origen'], 'Sesión ' + (i + 1))}</b><small>{[s.creada && 'desde ' + fmtDateTime(s.creada), s.expira && 'caduca ' + fmtDateTime(s.expira)].filter(Boolean).join(' · ') || ' '}</small></span></div></li>
           ))}
         </ul>
         {can('me:seguridad') && items.length > 1 && (

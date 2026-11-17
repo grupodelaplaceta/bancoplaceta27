@@ -22,7 +22,7 @@ export default function Movements({ initialTab }) {
 /* ---- Movimientos con paginación por cursor ---- */
 function Movs() {
   const { iban, accounts, tick, openDetail } = useApp()
-  const cur = accounts.find((a) => a.iban === iban)?.currency || 'EUR'
+  const cur = accounts.find((a) => a.iban === iban)?.currency || 'PZ'
   const [items, setItems] = useState([]), [next, setNext] = useState(null), [loading, setLoading] = useState(true), [more, setMore] = useState(false), [error, setError] = useState(null)
   const [q, setQ] = useState(''), [f, setF] = useState('all'), [per, setPer] = useState('0')
 
@@ -84,7 +84,7 @@ function Movs() {
 /* ---- Extracto de un periodo ---- */
 function Statement() {
   const { iban, accounts, tick, openDetail } = useApp()
-  const cur = accounts.find((a) => a.iban === iban)?.currency || 'EUR'
+  const cur = accounts.find((a) => a.iban === iban)?.currency || 'PZ'
   const today = new Date(), first = new Date(today.getFullYear(), today.getMonth(), 1)
   const [from, setFrom] = useState(iso(first)), [to, setTo] = useState(iso(today))
   const ok = from && to && from <= to

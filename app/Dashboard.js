@@ -1,190 +1,234 @@
 'use client'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, store } from '../lib/client'
-import { play } from '../lib/sfx'
-import { list, account } from '../lib/shape'
-import { AppCtx, Icon, Mark, Spin, ErrBox } from './bp/kit'
-import Inicio from './bp/Inicio'
-import Movimientos from './bp/Movimientos'
-import Tarjetas from './bp/Tarjetas'
-import Mas from './bp/Mas'
-import Transferir from './bp/Transferir'
+import { account, tone, list } from '../lib/shape'
+import { useInstall, useOnline, usePullToRefresh } from '../lib/pwa'
+import { AppCtx, useApp, Icon, Modal, Spinner, ErrorBox } from './components/ui'
+import { BrandLoader } from './components/PayStatus'
+import Overview from './components/Overview'
+import Movements from './components/Movements'
+import Transfers from './components/Transfers'
+import Cards from './components/Cards'
+import Receipts from './components/Receipts'
+import Plans from './components/Plans'
+import Notifications from './components/Notifications'
+import Security from './components/Security'
+import Integration from './components/Integration'
+import Documents from './components/Documents'
+import Alta from './components/Alta'
+import Console from './components/Console'
+import Org from './components/Org'
+import Budgets from './components/Budgets'
+import Help from './components/Help'
+import Services from './components/Services'
+import NfcPay from './components/NfcPay'
+import { kindOf, HIDE, OPS_LABEL } from '../lib/kinds'
+import { TransferModal, DetailModal } from './components/Modals'
 
-const TABS = [
-  { k: 'inicio', label: 'Inicio', icon: 'home', C: Inicio },
-  { k: 'movimientos', label: 'Movimientos', icon: 'list', C: Movimientos },
-  { k: 'transferir', label: 'Transferir', icon: 'send', main: true },
-  { k: 'tarjetas', label: 'Tarjetas', icon: 'card', C: Tarjetas },
-  { k: 'mas', label: 'Más', icon: 'more', C: Mas },
-]
-const VIEWS = Object.fromEntries(TABS.map((t) => [t.k, t]))
-
-const fromHash = () => {
-  const [h] = (typeof location !== 'undefined' ? location.hash : '').replace(/^#\/?/, '').split('/')
-  return VIEWS[h] && !VIEWS[h].main ? h : 'inicio'
+const VIEWS = {
+  overview:      { slug: 'inicio',         label: 'Inicio',         icon: 'home',    C: Overview },
+  movements:     { slug: 'movimientos',    label: 'Movimientos',    icon: 'list',    C: Movements },
+  transfers:     { slug: 'transferencias', label: 'Transferencias', icon: 'swap',    C: Transfers },
+  cards:         { slug: 'tarjetas',       label: 'Tarjetas',       icon: 'card',    C: Cards },
+  gateway:       { slug: 'pasarela',       label: 'Pasarela de pago', icon: 'bag',   C: Integration },
+  documents:     { slug: 'documentos',     label: 'Documentos',     icon: 'doc',     C: Documents },
+  receipts:      { slug: 'recibos',        label: 'Recibos',        icon: 'receipt', C: Receipts },
+  plans:         { slug: 'planes',         label: 'Planes y ayudas', icon: 'gift',   C: Plans },
+  org:           { slug: 'organigrama',    label: 'Organigrama',    icon: 'tree',    C: Org,         need: 'op:org_ver' },
+  budgets:       { slug: 'presupuestos',   label: 'Presupuestos',   icon: 'pie',     C: Budgets,     need: 'op:pres_ver' },
+  ops:           { slug: 'entidad',        label: 'Entidad',        icon: 'users',   C: Console,     need: 'ops' },
+  nfc:           { slug: 'nfc',            label: 'Cobrar con NFC', icon: 'nfc',     C: NfcPay,      need: 'op:cargo_crear' },
+  services:      { slug: 'solicitar',      label: 'Solicitar',      icon: 'plus',    C: Services },
+  help:          { slug: 'ayuda',          label: 'Ayuda',          icon: 'help',    C: Help },
+  notifications: { slug: 'avisos',         label: 'Avisos',         icon: 'bell',    C: Notifications },
+  security:      { slug: 'seguridad',      label: 'Seguridad',      icon: 'lock',    C: Security },
 }
-const subFromHash = () => {
-  const [, s] = (typeof location !== 'undefined' ? location.hash : '').replace(/^#\/?/, '').split('/')
-  return s || null
-}
+const parseHash = () => { const h = (typeof location !== 'undefined' ? location.hash : '').replace(/^#\/?/, '').split('/'); return { v: Object.keys(VIEWS).find((k) => VIEWS[k].slug === h[0]) || 'overview', sub: h[1] || '' } }
 
 export default function Dashboard({ name }) {
-  const [raw, setRaw] = useState(null)
-  const [iban, setIbanS] = useState('')
-  const [view, setView] = useState('inicio')
-  const [sub, setSub] = useState(null)           // subpantalla dentro de «Más» (recibos, avisos, seguridad, ajustes)
-  const [sheet, setSheet] = useState(null)       // 'transferir' | null
-  const [preset, setPreset] = useState(null)
-  const [unread, setUnread] = useState(0)
-  const [info, setInfo] = useState(null)
-  const [tick, setTick] = useState(0)
-  const [loadErr, setLoadErr] = useState(null)
-  const [toastMsg, setToastMsg] = useState('')
-  const [hideAmounts, setHideAmounts] = useState(false)
-  const [theme, setTheme] = useState('auto')
-  const toastT = useRef(null)
-  const lastSync = useRef(Date.now())
+  const [raw, setRaw] = useState(null), [iban, setIbanS] = useState(''), [info, setInfo] = useState(null), [unread, setUnread] = useState(0)
+  const [tick, setTick] = useState(0), [view, setView] = useState('overview'), [modal, setModal] = useState(null)
+  const [toastMsg, setToastMsg] = useState(''), [loadErr, setLoadErr] = useState(null)
+  const [hide, setHide] = useState(false), [theme, setTheme] = useState('auto')
+  const [noInstall, setNoInstall] = useState(true)
+  const lastSync = useRef(Date.now()), toastT = useRef(null)
+  const [opsInfo, setOpsInfo] = useState(null), [sub, setSub] = useState(''), [hint, setHint] = useState(null)
 
-  const toast = useCallback((m) => {
-    setToastMsg(m); play('ok'); clearTimeout(toastT.current)
-    toastT.current = setTimeout(() => setToastMsg(''), 3000)
-  }, [])
-
+  const toast = useCallback((m) => { setToastMsg(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToastMsg(''), 3200) }, [])
   const setIban = useCallback((i) => { setIbanS(i); store.set('pz:iban', i) }, [])
+  const accounts = (raw || []).map((a) => account(a))
 
+  // Cuentas del usuario (las decide el banco) + datos de la sesión + avisos sin leer.
   const loadAccounts = useCallback(async (prefer) => {
     try {
       const d = await api('accounts'), l = list(d, 'cuentas')
       setRaw(l); setLoadErr(null)
-      setIbanS((cur) => {
-        const ok = (i) => l.some((a) => a.iban === i)
-        const saved = store.get('pz:iban', '')
-        if (prefer && ok(prefer)) return prefer
-        if (ok(cur)) return cur
-        if (ok(saved)) return saved
-        return l[0]?.iban || ''
-      })
+      setIbanS((cur) => { const ok = (i) => l.some((a) => a.iban === i); return prefer && ok(prefer) ? prefer : ok(cur) ? cur : ok(store.get('pz:iban', '')) ? store.get('pz:iban', '') : l[0]?.iban || '' })
     } catch (e) { setLoadErr(e); setRaw((r) => r || []) }
   }, [])
-
-  const loadUnread = useCallback(() => {
-    api('notifications?solo_nuevas=1&limite=200').then((d) => { const n = list(d, 'notificaciones').length; setUnread((p) => { if (n > p) play('notif'); return n }) }).catch(() => {})
-  }, [])
+  const loadUnread = useCallback(() => { api('notifications?solo_nuevas=1&limite=200').then((d) => setUnread(list(d, 'notificaciones').length)).catch(() => {}) }, [])
 
   useEffect(() => {
-    setHideAmounts(store.get('pz:hide', false))
-    setTheme(store.get('pz:theme', 'auto'))
-    setView(fromHash()); setSub(subFromHash())
-    const onHash = () => { setView(fromHash()); setSub(subFromHash()) }
+    setHide(store.get('pz:hide', false)); setTheme(store.get('pz:theme', 'auto'))
+    { const p = parseHash(); setView(p.v); setSub(p.sub) } setNoInstall(store.get('pz:noinstall', false))
+    const onHash = () => { const p = parseHash(); setView(p.v); setSub(p.sub); setHint(null) }
     window.addEventListener('hashchange', onHash)
-    loadAccounts(); loadUnread()
-    api('info').then(setInfo).catch(() => {})
+    loadAccounts(); loadUnread(); api('info').then(setInfo).catch(() => {})
     return () => window.removeEventListener('hashchange', onHash)
   }, [loadAccounts, loadUnread])
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme === 'auto' ? '' : theme
-    store.set('pz:theme', theme)
-    try {
-      const dark = theme === 'dark' || (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-      window.PlacetaApp && window.PlacetaApp.setBars && window.PlacetaApp.setBars(dark)
-    } catch {}
-  }, [theme])
-
-  // Sonido suave al tocar botones y enlaces (se puede quitar en Ajustes)
-  useEffect(() => {
-    const f = (e) => { const t = e.target.closest && e.target.closest('button, a, .item, .tab, .action, .chip'); if (t && !t.disabled) play('tap') }
-    document.addEventListener('pointerdown', f, true)
-    return () => document.removeEventListener('pointerdown', f, true)
-  }, [])
-  useEffect(() => { store.set('pz:hide', hideAmounts) }, [hideAmounts])
+  useEffect(() => { document.documentElement.dataset.theme = theme === 'auto' ? '' : theme; store.set('pz:theme', theme) }, [theme])
+  useEffect(() => { store.set('pz:hide', hide) }, [hide])
 
   const bump = useCallback(() => setTick((t) => t + 1), [])
-  const refreshAll = useCallback(() => { lastSync.current = Date.now(); setTick((t) => t + 1); loadAccounts(); loadUnread() }, [loadAccounts, loadUnread])
+  const bumpAll = useCallback(() => { lastSync.current = Date.now(); setTick((t) => t + 1); loadAccounts(); loadUnread() }, [loadAccounts, loadUnread])
 
-  // Al volver a la app tras un rato, se actualiza todo.
-  const refreshRef = useRef(refreshAll); refreshRef.current = refreshAll
+  // Al volver a la pestaña tras un rato, se refresca todo.
+  const bumpRef = useRef(bumpAll); bumpRef.current = bumpAll
   useEffect(() => {
-    const f = () => { if (document.visibilityState === 'visible' && Date.now() - lastSync.current > 60000) refreshRef.current() }
+    const f = () => { if (document.visibilityState === 'visible' && Date.now() - lastSync.current > 60000) bumpRef.current() }
     document.addEventListener('visibilitychange', f)
     return () => document.removeEventListener('visibilitychange', f)
   }, [])
 
-  const go = useCallback((k, s = null) => {
-    setView(k); setSub(s); setSheet(null)
-    play('nav')
-    history.replaceState(null, '', '#/' + k + (s ? '/' + s : ''))
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }, [])
+  const go = useCallback((v, o = {}) => { setView(v); setSub(o.sub || ''); setHint(o.tab ? { tab: o.tab } : null); setModal(null); history.replaceState(null, '', '#/' + VIEWS[v].slug + (o.sub ? '/' + o.sub : '')); window.scrollTo({ top: 0 }) }, [])
+  const afterOpen = useCallback(async (newIban) => {
+    await loadAccounts(newIban); bump(); setModal(null); go('overview'); toast('Cuenta abierta')
+  }, [loadAccounts, bump, go, toast])
 
-  const openTransfer = useCallback((p = null) => { setPreset(p); setSheet('transferir') }, [])
-  const closeSheet = useCallback(() => setSheet(null), [])
-
-  const accounts = useMemo(() => (raw || []).map((a) => account(a)), [raw])
-  const cur = accounts.find((a) => a.iban === iban) || accounts[0]
-  const can = useCallback((p) => !info || !Array.isArray(info.permisos) || info.permisos.includes(p), [info])
+  const inst = useInstall(), online = useOnline()
+  const { pull, busy: pulling } = usePullToRefresh(bumpAll, !!modal)
+  const install = async () => { if (!(await inst.prompt())) setModal({ t: 'install' }) }
+  const closeModal = useCallback(() => setModal(null), [])
+  const cur = accounts.find((a) => a.iban === iban)
+  const can = useCallback((p) => p === 'gestion' ? !!opsInfo : !info || !Array.isArray(info.permisos) || info.permisos.includes(p), [info, opsInfo])
 
   const ctx = {
-    name, accounts, cur, iban, setIban, info, can, unread, tick, bump, toast, go, hideAmounts,
-    openTransfer, refreshAll, setUnread, sub, setHideAmounts, theme, setTheme,
+    ops: opsInfo?.ops || [], opsKind: opsInfo?.kind || '', api: opsInfo?.api || '',
+    sub, hint, name, accounts, ibans: accounts.map((a) => a.iban), iban, setIban, info, can, unread, tick, bump, bumpAll, toast, go, afterOpen,
+    openTransfer: (preset) => setModal({ t: 'transfer', preset }),
+    openAlta: (mode = 'cuenta') => setModal({ t: 'alta', mode }),
+    openAccount: () => setModal({ t: 'alta', mode: 'cuenta' }),
+    openDetail: (title, item, opts = {}) => setModal({ t: 'detail', title, item, ...opts }),
   }
 
-  if (raw === null) return <div className="app" style={{ display: 'grid', placeItems: 'center' }}><Spin /></div>
+  const kind = kindOf(cur?.raw)
+  // La gestión depende de la cuenta activa: solo si eres su titular o cotitular y su tipo tiene funciones (lo decide el servidor).
+  useEffect(() => {
+    if (!iban) { setOpsInfo(null); return }
+    let on = true
+    fetch('/api/ops?iban=' + encodeURIComponent(iban), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => on && setOpsInfo(d)).catch(() => on && setOpsInfo(null))
+    return () => { on = false }
+  }, [iban, tick])
+  const lab = (k) => (k === 'ops' ? OPS_LABEL[kind] || VIEWS.ops.label : VIEWS[k].label)
+  const nav = Object.entries(VIEWS).filter(([k, v]) => !(HIDE[kind] || []).includes(k) && (k !== 'receipts') && (!v.need || (v.need === 'ops' ? !!opsInfo : !!opsInfo?.ops?.some((o) => o.id === v.need.slice(3)))))
+  const mobileMain = ['overview', 'movements', 'transfers', 'cards']
+  const needsAccount = !accounts.length && !['notifications', 'security'].includes(view)
+  const Vk = (nav.some(([k]) => k === view) || view === 'receipts') ? view : 'overview'
+  const SECONDARY = ['help', 'services']
+  const V = VIEWS[Vk]
 
-  const Current = VIEWS[view]?.C || Inicio
+  if (raw === null) return <BrandLoader full label="Abriendo tu banca" />
 
   return (
     <AppCtx.Provider value={ctx}>
-      <div className={'app' + (hideAmounts ? ' hidden-amounts' : '')}>
-        <aside className="side" aria-label="Menú">
-          <div className="side-brand"><Mark />Banco de La Placeta</div>
-          {TABS.map((t) => (
-            t.main
-              ? <button key={t.k} className="btn primary" style={{ marginBottom: 10 }} onClick={() => openTransfer()}><Icon n="send" size={18} />Transferir</button>
-              : <a key={t.k} href={'#/' + t.k} className={'side-link' + (view === t.k ? ' on' : '')} aria-current={view === t.k ? 'page' : undefined} onClick={(e) => { e.preventDefault(); go(t.k) }}>
-                  <Icon n={t.icon} size={20} />{t.label}
-                  {t.k === 'mas' && unread > 0 && <span className="badge bad" style={{ marginLeft: 'auto' }}>{unread}</span>}
-                </a>
-          ))}
-          <div className="side-foot">
-            <button className="side-link" onClick={() => setHideAmounts((h) => !h)}><Icon n={hideAmounts ? 'eyeoff' : 'eye'} size={20} />{hideAmounts ? 'Mostrar importes' : 'Ocultar importes'}</button>
-            <button className="side-link" onClick={() => setTheme(theme === 'dark' ? 'light' : theme === 'light' ? 'auto' : 'dark')}><Icon n={theme === 'dark' ? 'moon' : 'sun'} size={20} />Tema: {theme === 'auto' ? 'automático' : theme === 'dark' ? 'oscuro' : 'claro'}</button>
-            <a className="side-link" href="/api/auth/logout"><Icon n="logout" size={20} />Salir</a>
+      <div className="shell" data-hide={hide ? '1' : '0'}>
+        {(pull > 0 || pulling) && <div className="ptr" style={{ transform: `translate(-50%, ${pulling ? 14 : pull - 44}px)`, opacity: pulling ? 1 : Math.min(1, pull / 60) }} aria-hidden="true"><span className={pulling ? 'spin' : ''} style={pulling ? undefined : { display: 'inline-block', transform: `rotate(${pull * 4}deg)` }}><Icon n="refresh" size={20} /></span></div>}
+        <aside className="rail">
+          <div className="brand"><span className="logo sm">P</span>La Placeta</div>
+          <nav aria-label="Principal">
+            {nav.map(([k, v]) => <button key={k} className={'nav' + (view === k ? ' on' : '')} aria-current={view === k ? 'page' : undefined} onClick={() => go(k)}><Icon n={v.icon} size={20} />{lab(k)}{k === 'notifications' && unread > 0 && <span className="nav-n">{unread}</span>}</button>)}
+          </nav>
+          <div className="rail-f">
+            <button className="nav" onClick={() => setTheme(theme === 'dark' ? 'light' : theme === 'light' ? 'auto' : 'dark')}><Icon n={theme === 'dark' ? 'moon' : 'sun'} size={20} />Tema: {theme === 'auto' ? 'automático' : theme === 'dark' ? 'oscuro' : 'claro'}</button>
+            <div className="who"><span className="avatar">{String(name).slice(0, 1).toUpperCase()}</span><span className="who-n">{name}</span><a className="icon-btn" href="/api/auth/logout" aria-label="Salir" title="Salir"><Icon n="logout" size={18} /></a></div>
           </div>
         </aside>
 
-        <main className="content" key={view}>
-          <ErrBox error={loadErr} onRetry={() => loadAccounts()} />
-          {!accounts.length && view !== 'mas' && !loadErr && (
-            <div className="card" style={{ textAlign: 'center', padding: 30 }}>
-              <h2>Aún no tienes cuentas</h2>
-              <p className="muted small" style={{ marginTop: 6 }}>Cuando tengas una cuenta aparecerá aquí.</p>
+        <div className="main">
+          <header className="topbar">
+            <h1>{lab(Vk)}</h1>
+            <div className="top-a">
+              {!!accounts.length && (
+                <label className={'switch tone-' + tone(cur)}>
+                  <span className="sr">Cuenta activa</span>
+                  <i className="swatch" aria-hidden="true" />
+                  <select value={iban} onChange={(e) => setIban(e.target.value)}>
+                    {accounts.map((a) => <option key={a.iban} value={a.iban}>{a.name} · {a.iban}</option>)}
+                  </select>
+                  <Icon n="chev" size={16} />
+                </label>
+              )}
+              <button className="icon-btn round" onClick={() => setHide(!hide)} aria-pressed={hide} aria-label={hide ? 'Mostrar saldos' : 'Ocultar saldos'} title={hide ? 'Mostrar saldos' : 'Ocultar saldos'}><Icon n={hide ? 'eyeoff' : 'eye'} size={19} /></button>
+              <button className="icon-btn round" onClick={bumpAll} aria-label="Actualizar" title="Actualizar"><Icon n="refresh" size={19} /></button>
+            </div>
+          </header>
+
+          {!online && <div className="offline" role="status"><Icon n="alert" size={16} />Sin conexión. Los datos mostrados pueden estar desactualizados y no podrás enviar dinero.</div>}
+          {!inst.standalone && !noInstall && (
+            <div className="install">
+              <span className="install-i"><Icon n="download" size={20} /></span>
+              <span><b>Instala la app</b><small>Ábrela a pantalla completa desde tu inicio.</small></span>
+              <button className="btn primary" onClick={install}>{inst.can ? 'Instalar' : 'Cómo'}</button>
+              <button className="icon-btn" aria-label="No volver a mostrar" onClick={() => { setNoInstall(true); store.set('pz:noinstall', true) }}><Icon n="x" size={18} /></button>
             </div>
           )}
-          <Current key={iban} sub={sub} />
-        </main>
+          <main id="content">
+            <ErrorBox error={loadErr} />
+            {needsAccount ? <Onboarding /> : <V.C key={view} />}
+          </main>
+          <footer className="foot">
+            <div><div className="brand" style={{ padding: 0 }}><span className="logo sm">P</span>La Placeta</div><p>Tu banca de siempre, con la calma de hoy. Cuentas, tarjetas, transferencias y pagos en un único sitio.</p></div>
+            <div><h4>Tu banca</h4><a href="#/transferencias">Transferencias</a><a href="#/tarjetas">Tarjetas</a><a href="#/documentos">Documentos</a><a href="#/solicitar">Solicitar</a></div>
+            <div><h4>Seguridad</h4><p>Conexión cifrada</p><p>Operaciones sin duplicados</p><a href="#/seguridad">Revisar mi seguridad</a></div>
+            <div><h4>Ayuda</h4><a href="#/ayuda">Centro de ayuda</a><a href="/legal/terminos">Términos y condiciones</a><a href="/legal/privacidad">Privacidad</a></div>
+            <div><h4>Cuenta</h4><a href="#/avisos">Avisos</a><a href="/api/auth/logout">Cerrar sesión</a></div>
+            <div className="copy">© {new Date().getFullYear()} Banca La Placeta · Operada sobre Placeta One</div>
+          </footer>
+        </div>
 
         <nav className="tabbar" aria-label="Principal">
-          {TABS.map((t) => (
-            t.main
-              ? <button key={t.k} className="tab main" onClick={() => openTransfer()} aria-label="Transferir">
-                  <span className="ico"><Icon n="send" size={22} /></span><span>{t.label}</span>
-                </button>
-              : <button key={t.k} className={'tab' + (view === t.k ? ' on' : '')} aria-current={view === t.k ? 'page' : undefined} onClick={() => go(t.k)}>
-                  <span className="ico" style={{ position: 'relative' }}>
-                    <Icon n={t.icon} size={22} />
-                    {t.k === 'mas' && unread > 0 && <span className="badge bad" style={{ position: 'absolute', top: -4, right: 2, padding: '1px 6px' }}>{unread}</span>}
-                  </span>
-                  <span>{t.label}</span>
-                </button>
-          ))}
+          {mobileMain.map((k) => <button key={k} className={view === k ? 'on' : ''} aria-current={view === k ? 'page' : undefined} onClick={() => go(k)}><Icon n={VIEWS[k].icon} size={22} /><span>{VIEWS[k].label.replace('Transferencias', 'Enviar')}</span></button>)}
+          <button className={!mobileMain.includes(view) ? 'on' : ''} onClick={() => setModal({ t: 'more' })}><Icon n="dots" size={22} /><span>Más</span>{unread > 0 && <span className="nav-n">{unread}</span>}</button>
         </nav>
 
-        {sheet === 'transferir' && <Transferir preset={preset} onClose={closeSheet} />}
-        <div className="toast" role="status" aria-live="polite" style={{ position: 'fixed', left: 16, right: 16, bottom: 'calc(92px + env(safe-area-inset-bottom))', zIndex: 50, pointerEvents: 'none', display: toastMsg ? 'block' : 'none' }}>
-          <div style={{ maxWidth: 420, margin: '0 auto', background: 'var(--ink)', color: 'var(--bg)', padding: '14px 18px', borderRadius: 14, fontWeight: 700, textAlign: 'center' }}>{toastMsg}</div>
-        </div>
+        {modal?.t === 'transfer' && <TransferModal preset={modal.preset} onClose={closeModal} />}
+        {modal?.t === 'alta' && <Alta mode={modal.mode} onClose={closeModal} />}
+        {modal?.t === 'detail' && <DetailModal title={modal.title} item={modal.item} onClose={closeModal} />}
+        {modal?.t === 'more' && (
+          <Modal title="Más" onClose={closeModal}>
+            <ul className="rows">
+              {nav.filter(([k]) => !mobileMain.includes(k)).map(([k, v]) => <li key={k}><button className="row" onClick={() => go(k)}><span className="dot in"><Icon n={v.icon} size={18} /></span><span className="row-m"><b>{lab(k)}</b>{k === 'notifications' && unread > 0 && <small>{unread} sin leer</small>}</span></button></li>)}
+              {!inst.standalone && <li><button className="row" onClick={install}><span className="dot in"><Icon n="download" size={18} /></span><span className="row-m"><b>Instalar app</b><small>Pantalla completa, sin barra del navegador</small></span></button></li>}
+              <li><button className="row" onClick={() => setTheme(theme === 'dark' ? 'light' : theme === 'light' ? 'auto' : 'dark')}><span className="dot in"><Icon n="moon" size={18} /></span><span className="row-m"><b>Tema</b><small>{theme === 'auto' ? 'Automático' : theme === 'dark' ? 'Oscuro' : 'Claro'}</small></span></button></li>
+              <li><a className="row" href="/api/auth/logout"><span className="dot out"><Icon n="logout" size={18} /></span><span className="row-m"><b>Salir</b><small>{name}</small></span></a></li>
+            </ul>
+          </Modal>
+        )}
+        {modal?.t === 'install' && (
+          <Modal title="Instalar La Placeta" onClose={closeModal}>
+            {inst.ios ? (
+              <ol className="howto"><li>Abre esta página en <b>Safari</b>.</li><li>Pulsa <b>Compartir</b> <Icon n="up" size={16} /> en la barra inferior.</li><li>Elige <b>Añadir a pantalla de inicio</b>.</li><li>Pulsa <b>Añadir</b>. Se abrirá como una app.</li></ol>
+            ) : (
+              <ol className="howto"><li>Abre el menú del navegador (<b>⋮</b> o <b>Compartir</b>).</li><li>Pulsa <b>Instalar aplicación</b> o <b>Añadir a la pantalla de inicio</b>.</li><li>Confirma. Se abrirá a pantalla completa.</li></ol>
+            )}
+            <div className="sheet-f"><button className="btn primary" onClick={closeModal}>Entendido</button></div>
+          </Modal>
+        )}
+        {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
       </div>
     </AppCtx.Provider>
+  )
+}
+
+function Onboarding() {
+  const { openAccount, can } = useApp()
+  return (
+    <section className="panel onboard">
+      <div className="onboard-i"><Icon n="card" size={30} /></div>
+      <h2>Aún no tienes cuentas en esta entidad</h2>
+      <p className="muted">Abre tu primera cuenta personal en un paso. Después podrás enviar dinero, pedir tarjetas y mucho más.</p>
+      {can('me:contratar') ? <button className="btn primary big" onClick={openAccount}><Icon n="plus" size={18} />Abrir mi primera cuenta</button> : <ErrorBox error={{ message: 'Tu sesión no puede contratar productos.' }} />}
+    </section>
   )
 }

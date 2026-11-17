@@ -62,13 +62,13 @@ function Scheduled() {
       {r.data && !items.length && <Empty icon="cal" title="Sin transferencias programadas" text="Programa una transferencia única o periódica (alquiler, ahorro mensual…).">{can('me:transfer') && <button className="btn primary" onClick={() => openTransfer({ schedule: true })}>Programar una</button>}</Empty>}
       <ul className="rows">
         {items.map((p, i) => {
-          const id = String(p.id ?? p.ref ?? i), every = pick(p, ['periodicidad_dias'])
+          const id = String(p.id ?? p.ref ?? i), every = pick(p, ['periodicidad_dias', 'periodicidad'])
           return (
             <li key={id}><div className="row static">
               <span className="dot out"><Icon n="cal" size={18} /></span>
               <span className="row-m">
-                <b>{eur(pick(p, ['importe', 'amount'], 0))} → <span className="mono">{pick(p, ['hacia_iban'], '—')}</span></b>
-                <small>{fmtDateTime(pick(p, ['fecha', 'proxima', 'proximo']))}{every ? ` · cada ${every} días` : ' · una vez'}{pick(p, ['concepto']) ? ' · ' + p.concepto : ''}</small>
+                <b>{eur(pick(p, ['importe', 'amount'], 0))} → <span className="mono">{pick(p, ['destino', 'hacia_iban'], '—')}</span></b>
+                <small>{fmtDateTime(pick(p, ['proxima', 'fecha']))}{every ? ` · cada ${String(every).replace(/^(\d+)$/, '$1 días').replace(' days', ' días')}` : ' · una vez'}{pick(p, ['concepto']) ? ' · ' + p.concepto : ''}</small>
               </span>
               {can('me:transfer') && (sure === id
                 ? <><button className="chipbtn danger" disabled={busy === id} onClick={() => cancel(id)}>{busy === id ? <Spinner /> : 'Cancelar envío'}</button><button className="chipbtn" onClick={() => setSure('')}>No</button></>
