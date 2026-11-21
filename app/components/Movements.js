@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, useRes } from '../../lib/client'
 import { list, sortTx, signed, txDate, txTitle, txRef, fmtDate, eur, toCSV, download, dayKey, toDate, dayKey as dk } from '../../lib/shape'
+import { DocHead, DocFoot } from './DocParts'
 import { useApp, TxRow, Skel, ErrorBox, Empty, Icon, Tabs, Spinner } from './ui'
 
 const iso = (d) => dk(d)
@@ -101,12 +102,13 @@ function Statement() {
       {r.loading && !r.data && <Skel n={4} />}
       {r.data && (
         <div className="print-area">
-          <div className="print-head"><b>Banca La Placeta</b><span>Extracto · {iban} · {fmtDate(from)} – {fmtDate(to)}</span></div>
+          <DocHead title="Extracto" sub={iban + ' · ' + fmtDate(from) + ' – ' + fmtDate(to)} screen={false} />
           <div className="stmt">
             <div><small>Saldo inicial</small><b className="sens">{eur(r.data.saldo_inicial, cur)}</b></div>
             <div><small>Saldo final</small><b className="sens">{eur(r.data.saldo_final, cur)}</b></div>
           </div>
           {!rows.length ? <Empty icon="list" title="Sin movimientos en este periodo" /> : <ul className="rows">{rows.map((t, i) => <TxRow key={t.id || i} t={t} iban={iban} onClick={() => openDetail('Movimiento', t)} />)}</ul>}
+          <DocFoot screen={false} />
         </div>
       )}
       {r.data && (

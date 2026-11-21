@@ -40,12 +40,17 @@ const notifs = [
 const rbu = [{ id: 'rbu1', concepto: 'RBU octubre', importe: 100, estado: 'available', fecha: iso(now - 3 * day) }]
 const plans = [{ id: 'a1d4', tipo: 'installment', principal: 1200, cuotas: 12, estado: 'active', proximo: '2026-11-05', cuotas_pendientes: 9 }]
 const requests = []
+const deudas = [
+  { id: 'd1', concepto: 'Cuota de comunidad', pendiente: 40, importe: 40, estado: 'pendiente', vencimiento: iso(now + 5 * day), acreedor: 'La Placeta' },
+  { id: 'd2', concepto: 'Recibo de agua', pendiente: 0, importe: 18, estado: 'pagada', vencimiento: iso(now - 10 * day), acreedor: 'Aguas' },
+]
+const disputas = []
 const sessions = new Map()   // token → { dip, exp, perms }
 const idem = new Map()
 let seq = 4
 const checkouts = {}
 const origins = [{ origin: 'https://app.tubanco.es', estado: 'aprobado', entorno: 'produccion' }, { origin: 'https://pendiente.example', estado: 'pendiente', entorno: 'pruebas' }]
-const products = [{ codigo: 'CTA-AHO', nombre: 'Cuenta Ahorro Plus', descripcion: 'Remunera tu ahorro.', cuota_mensual: 0, interes: 2.5, saldo_minimo: 100 }, { codigo: 'CTA-EMP', nombre: 'Cuenta Empresa', descripcion: 'Para negocios, con pasarela de cobro.', cuota_mensual: 5 }]
+const products = [{ codigo: 'TAR-DEB', nombre: 'Tarjeta de débito', descripcion: 'Paga en comercios y por NFC.', cuota_mensual: 0, tipo: 'tarjeta' }, { codigo: 'TAR-PRE', nombre: 'Tarjeta prepago', descripcion: 'Recargable, sin riesgo.', cuota_mensual: 1, tipo: 'tarjeta' }, { codigo: 'CTA-AHO', nombre: 'Cuenta Ahorro Plus', descripcion: 'Remunera tu ahorro.', cuota_mensual: 0, interes: 2.5, saldo_minimo: 100 }, { codigo: 'CTA-EMP', nombre: 'Cuenta Empresa', descripcion: 'Para negocios, con pasarela de cobro.', cuota_mensual: 5 }]
 const hits = []
 let cargoSeq = 0; const cargos = {}; let gastoSeq = 100
 const ORG = { cip: 'CIP-00000001', unidades: [
@@ -216,6 +221,25 @@ http.createServer(async (req, res) => {
     const b = rbu.find((x) => x.id === m[1]); if (!b || b.estado !== 'available') return done(422, { error: { message: 'Bono no disponible' } })
     b.estado = 'reclamado'; accounts['PZ-0001-0001'].saldo = round(accounts['PZ-0001-0001'].saldo + b.importe); return done(201, { transaccion: crypto.randomUUID() })
   }
+  if (p === 'me/rbu/saldo' && req.method === 'GET') return send(res, 200, { saldo: 100, asignaciones: [{ id: 'as1', concepto: 'RBU octubre', saldo: 100, caduca: iso(now + 80 * day) }] })
+  if (p === 'me/deudas' && req.method === 'GET') return send(res, 200, { deudas })
+  if ((m = p.match(/^me\/deudas\/([^/]+)\/pagar$/)) && req.method === 'POST') {
+    if (!need('me:transfer')) return
+    if (!/^[A-Za-z0-9_-]{8,80}$/.test(ik || '')) return E(res, 400, 'Idempotency-Key de 8 a 80 caracteres')
+    const d = deudas.find((x) => x.id === m[1]); if (!d || d.estado === 'pagada') return done(422, { error: { message: 'Deuda no pagable' } })
+    const acc = accounts[body.desde_iban]; if (!acc) return done(404, { error: { message: 'Cuenta no encontrada' } })
+    const imp = body.importe ?? d.pendiente; if (imp > d.pendiente) return done(422, { error: { message: 'Importe superior a lo pendiente' } }); if (imp > acc.saldo) return done(422, { error: { message: 'Saldo insuficiente' } })
+    acc.saldo = round(acc.saldo - imp); d.pendiente = round(d.pendiente - imp); if (d.pendiente <= 0) d.estado = 'pagada'
+    return done(201, { transaccion: crypto.randomUUID(), pendiente: d.pendiente })
+  }
+  if ((m = p.match(/^me\/deudas\/([^/]+)\/disputa$/)) && req.method === 'POST') {
+    if (!need('me:disputas')) return
+    const d = deudas.find((x) => x.id === m[1]); if (!d || d.estado !== 'pagada') return E(res, 422, 'Solo se reclaman deudas pagadas')
+    if (!body.motivo || body.motivo.length < 10) return E(res, 400, 'Motivo demasiado corto')
+    disputas.push({ id: 'dp' + disputas.length, concepto: d.concepto, motivo: body.motivo, estado: 'abierta', creada: iso(Date.now()) }); return send(res, 201, { disputa: disputas.at(-1).id })
+  }
+  if (p === 'me/disputas' && req.method === 'GET') return send(res, 200, { disputas })
+  if (p === 'me/exportar' && req.method === 'GET') return send(res, 200, { dip: S.dip, cuentas: Object.keys(accounts), solicitudes: requests.length, generado: iso(Date.now()) })
   if (p === 'me/plans') return send(res, 200, { planes: plans })
   if (p === 'me/requests' && req.method === 'GET') { if (!need('me:contratar')) return; return send(res, 200, { solicitudes: requests }) }
   if (p === 'me/requests' && req.method === 'POST') { if (!need('me:contratar')) return; const id = crypto.randomUUID(); requests.push({ id, ...body, estado: 'pendiente', creado: iso(Date.now()) }); return done(201, { solicitud: id }) }

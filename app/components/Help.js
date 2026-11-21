@@ -6,17 +6,18 @@ import { ArticleBody } from './HelpBody'
 
 /** Centro de ayuda dentro de la app. Las rutas son #/ayuda y #/ayuda/<artículo>. */
 export default function Help() {
-  const { sub, go, openAlta, openTransfer, can, ops } = useApp()
+  const { sub, go, openAlta, openTransfer, can, ops, isApp } = useApp()
   const [q, setQ] = useState(''), [cat, setCat] = useState('')
-  const art = sub && findArticle(sub)
+  const art = sub && findArticle(sub) && (isApp || !findArticle(sub).appOnly) ? findArticle(sub) : null
 
   const run = (c) => {
     if (c.run === 'alta-cuenta') return openAlta('cuenta')
+    if (c.run === 'alta-tarjeta') return openAlta('tarjeta')
     if (c.run === 'alta-prestamo') return openAlta('prestamo')
     if (c.run === 'transfer') return openTransfer()
     if (c.view) go(c.view, { tab: c.tab })
   }
-  const allowed = (c) => !(c.view === 'nfc') || ops.some((o) => o.id === 'cargo_crear')
+  const allowed = (c) => !(c.view === 'nfc') || (isApp && ops.some((o) => o.id === 'cargo_crear'))
 
   if (art) {
     const acts = (art.cta || []).filter(allowed)
@@ -29,18 +30,18 @@ export default function Help() {
           </div>} />
         {art.related?.length > 0 && (
           <div className="hrel"><h3>Te puede interesar</h3>
-            <ul className="rows">{art.related.map((s) => { const r = findArticle(s) || LEGAL.find((l) => l.slug === s); if (!r) return null; const legal = !r.steps && !r.special; return <li key={s}>{legal ? <a className="row" href={'/legal/' + s} target="_blank" rel="noreferrer"><span className="dot in"><Icon n="scale" size={18} /></span><span className="row-m"><b>{r.title}</b><small>{r.summary}</small></span></a> : <button className="row" onClick={() => go('help', { sub: s })}><span className="dot in"><Icon n={r.icon} size={18} /></span><span className="row-m"><b>{r.title}</b><small>{r.summary}</small></span></button>}</li> })}</ul>
+            <ul className="rows">{art.related.map((s) => { const r = findArticle(s) || LEGAL.find((l) => l.slug === s); if (!r || (r.appOnly && !isApp)) return null; const legal = !r.steps && !r.special; return <li key={s}>{legal ? <a className="row" href={'/legal/' + s} target="_blank" rel="noreferrer"><span className="dot in"><Icon n="scale" size={18} /></span><span className="row-m"><b>{r.title}</b><small>{r.summary}</small></span></a> : <button className="row" onClick={() => go('help', { sub: s })}><span className="dot in"><Icon n={r.icon} size={18} /></span><span className="row-m"><b>{r.title}</b><small>{r.summary}</small></span></button>}</li> })}</ul>
           </div>)}
       </section>
     )
   }
 
-  const hits = searchHelp(q).filter((a) => !cat || a.cat === cat)
+  const hits = searchHelp(q, isApp).filter((a) => !cat || a.cat === cat)
   return (
     <section className="panel help">
       <div className="help-h">
         <h2>¿En qué te ayudamos?</h2>
-        <label className="hsearch"><Icon n="search" size={18} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Busca: bono, tarjeta, NFC, error…" aria-label="Buscar en la ayuda" /></label>
+        <label className="hsearch"><Icon n="search" size={18} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={isApp ? 'Busca: bono, tarjeta, NFC, error…' : 'Busca: bono, tarjeta, deuda, error…'} aria-label="Buscar en la ayuda" /></label>
       </div>
       <div className="hcats" role="tablist" aria-label="Categorías">
         <button className={'chip' + (!cat ? ' on' : '')} onClick={() => setCat('')}>Todo</button>

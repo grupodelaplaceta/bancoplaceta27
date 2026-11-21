@@ -11,15 +11,11 @@ export const metadata = {
   appleWebApp: { capable: true, title: 'La Placeta', statusBarStyle: 'default' },
   formatDetection: { telephone: false, email: false, address: false }, // que el móvil no convierta IBAN en enlaces
 }
-export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: [{ media: '(prefers-color-scheme: light)', color: '#F6F4FD' }, { media: '(prefers-color-scheme: dark)', color: '#140B38' }] }
-
-// Aplica el tema guardado antes de pintar para evitar el parpadeo claro/oscuro.
-const themeScript = `try{var t=JSON.parse(localStorage.getItem('pz:theme')||'null');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}`
+export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#F6F4FD', colorScheme: 'light' }
 
 export default function Layout({ children }) {
   return (
-    <html lang="es" className={display.variable + ' ' + body.variable} suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
+    <html lang="es" className={display.variable + ' ' + body.variable} data-theme="light">
       <body className={body.className}>{children}<PwaRegister /></body>
     </html>
   )

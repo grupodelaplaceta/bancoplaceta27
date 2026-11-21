@@ -16,9 +16,10 @@ export async function GET(req) {
   const s = readSession((n) => req.cookies.get(n)?.value)
   if (!s) return bad(401, 'Sesión caducada.')
   const c = await contexto(s, req.nextUrl.searchParams.get('iban'))
-  if (!c.ok) return bad(c.status, c.message)
+  // Sin gestión (cuenta personal, o no eres titular/cotitular) no es un error: se responde 200 vacío para no ensuciar la consola.
+  if (!c.ok) return c.status === 403 ? J(200, { none: true, reason: c.message }) : bad(c.status, c.message)
   const ops = catalogoPublico(c.kind)
-  if (!ops.length) return bad(403, 'Este tipo de cuenta no tiene funciones de gestión.')
+  if (!ops.length) return J(200, { none: true, reason: 'Este tipo de cuenta no tiene funciones de gestión.' })
   return J(200, { kind: c.kind, label: OPS_LABEL[c.kind] || 'Gestión', api: UPSTREAM(), ops })
 }
 

@@ -22,6 +22,8 @@ import Budgets from './components/Budgets'
 import Help from './components/Help'
 import Services from './components/Services'
 import NfcPay from './components/NfcPay'
+import { soundEnabled, setSound } from '../lib/sound'
+import { useIsApp } from '../lib/appenv'
 import { kindOf, HIDE, OPS_LABEL } from '../lib/kinds'
 import { TransferModal, DetailModal } from './components/Modals'
 
@@ -38,21 +40,23 @@ const VIEWS = {
   budgets:       { slug: 'presupuestos',   label: 'Presupuestos',   icon: 'pie',     C: Budgets,     need: 'op:pres_ver' },
   ops:           { slug: 'entidad',        label: 'Entidad',        icon: 'users',   C: Console,     need: 'ops' },
   nfc:           { slug: 'nfc',            label: 'Cobrar con NFC', icon: 'nfc',     C: NfcPay,      need: 'op:cargo_crear' },
-  services:      { slug: 'solicitar',      label: 'Solicitar',      icon: 'plus',    C: Services },
+  services:      { slug: 'productos',      label: 'Productos',      icon: 'wallet',  C: Services },
   help:          { slug: 'ayuda',          label: 'Ayuda',          icon: 'help',    C: Help },
   notifications: { slug: 'avisos',         label: 'Avisos',         icon: 'bell',    C: Notifications },
   security:      { slug: 'seguridad',      label: 'Seguridad',      icon: 'lock',    C: Security },
 }
-const parseHash = () => { const h = (typeof location !== 'undefined' ? location.hash : '').replace(/^#\/?/, '').split('/'); return { v: Object.keys(VIEWS).find((k) => VIEWS[k].slug === h[0]) || 'overview', sub: h[1] || '' } }
+const ALIAS = { solicitar: 'productos' } // enlaces antiguos
+const parseHash = () => { const h = (typeof location !== 'undefined' ? location.hash : '').replace(/^#\/?/, '').split('/'); const slug = ALIAS[h[0]] || h[0]; return { v: Object.keys(VIEWS).find((k) => VIEWS[k].slug === slug) || 'overview', sub: h[1] || '' } }
 
 export default function Dashboard({ name }) {
   const [raw, setRaw] = useState(null), [iban, setIbanS] = useState(''), [info, setInfo] = useState(null), [unread, setUnread] = useState(0)
   const [tick, setTick] = useState(0), [view, setView] = useState('overview'), [modal, setModal] = useState(null)
   const [toastMsg, setToastMsg] = useState(''), [loadErr, setLoadErr] = useState(null)
-  const [hide, setHide] = useState(false), [theme, setTheme] = useState('auto')
-  const [noInstall, setNoInstall] = useState(true)
+  const [hide, setHide] = useState(false)
+  const [noInstall, setNoInstall] = useState(true), [snd, setSnd] = useState(true)
   const lastSync = useRef(Date.now()), toastT = useRef(null)
   const [opsInfo, setOpsInfo] = useState(null), [sub, setSub] = useState(''), [hint, setHint] = useState(null)
+  const isApp = useIsApp()
 
   const toast = useCallback((m) => { setToastMsg(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToastMsg(''), 3200) }, [])
   const setIban = useCallback((i) => { setIbanS(i); store.set('pz:iban', i) }, [])
@@ -69,15 +73,14 @@ export default function Dashboard({ name }) {
   const loadUnread = useCallback(() => { api('notifications?solo_nuevas=1&limite=200').then((d) => setUnread(list(d, 'notificaciones').length)).catch(() => {}) }, [])
 
   useEffect(() => {
-    setHide(store.get('pz:hide', false)); setTheme(store.get('pz:theme', 'auto'))
-    { const p = parseHash(); setView(p.v); setSub(p.sub) } setNoInstall(store.get('pz:noinstall', false))
+    setHide(store.get('pz:hide', false))
+    { const p = parseHash(); setView(p.v); setSub(p.sub) } setSnd(soundEnabled()); setNoInstall(store.get('pz:noinstall', false))
     const onHash = () => { const p = parseHash(); setView(p.v); setSub(p.sub); setHint(null) }
     window.addEventListener('hashchange', onHash)
     loadAccounts(); loadUnread(); api('info').then(setInfo).catch(() => {})
     return () => window.removeEventListener('hashchange', onHash)
   }, [loadAccounts, loadUnread])
 
-  useEffect(() => { document.documentElement.dataset.theme = theme === 'auto' ? '' : theme; store.set('pz:theme', theme) }, [theme])
   useEffect(() => { store.set('pz:hide', hide) }, [hide])
 
   const bump = useCallback(() => setTick((t) => t + 1), [])
@@ -104,10 +107,10 @@ export default function Dashboard({ name }) {
   const can = useCallback((p) => p === 'gestion' ? !!opsInfo : !info || !Array.isArray(info.permisos) || info.permisos.includes(p), [info, opsInfo])
 
   const ctx = {
-    ops: opsInfo?.ops || [], opsKind: opsInfo?.kind || '', api: opsInfo?.api || '',
+    isApp, ops: opsInfo?.ops || [], opsKind: opsInfo?.kind || '', api: opsInfo?.api || '',
     sub, hint, name, accounts, ibans: accounts.map((a) => a.iban), iban, setIban, info, can, unread, tick, bump, bumpAll, toast, go, afterOpen,
     openTransfer: (preset) => setModal({ t: 'transfer', preset }),
-    openAlta: (mode = 'cuenta') => setModal({ t: 'alta', mode }),
+    openAlta: (mode = 'producto') => setModal({ t: 'alta', mode }),
     openAccount: () => setModal({ t: 'alta', mode: 'cuenta' }),
     openDetail: (title, item, opts = {}) => setModal({ t: 'detail', title, item, ...opts }),
   }
@@ -117,11 +120,11 @@ export default function Dashboard({ name }) {
   useEffect(() => {
     if (!iban) { setOpsInfo(null); return }
     let on = true
-    fetch('/api/ops?iban=' + encodeURIComponent(iban), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => on && setOpsInfo(d)).catch(() => on && setOpsInfo(null))
+    fetch('/api/ops?iban=' + encodeURIComponent(iban), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => (d && d.none ? null : d)).then((d) => on && setOpsInfo(d)).catch(() => on && setOpsInfo(null))
     return () => { on = false }
   }, [iban, tick])
   const lab = (k) => (k === 'ops' ? OPS_LABEL[kind] || VIEWS.ops.label : VIEWS[k].label)
-  const nav = Object.entries(VIEWS).filter(([k, v]) => !(HIDE[kind] || []).includes(k) && (k !== 'receipts') && (!v.need || (v.need === 'ops' ? !!opsInfo : !!opsInfo?.ops?.some((o) => o.id === v.need.slice(3)))))
+  const nav = Object.entries(VIEWS).filter(([k, v]) => !(HIDE[kind] || []).includes(k) && (k !== 'receipts') && (k !== 'nfc' || isApp) && (!v.need || (v.need === 'ops' ? !!opsInfo : !!opsInfo?.ops?.some((o) => o.id === v.need.slice(3)))))
   const mobileMain = ['overview', 'movements', 'transfers', 'cards']
   const needsAccount = !accounts.length && !['notifications', 'security'].includes(view)
   const Vk = (nav.some(([k]) => k === view) || view === 'receipts') ? view : 'overview'
@@ -132,7 +135,7 @@ export default function Dashboard({ name }) {
 
   return (
     <AppCtx.Provider value={ctx}>
-      <div className="shell" data-hide={hide ? '1' : '0'}>
+      <div className="shell" data-hide={hide ? '1' : '0'} data-view={Vk}>
         {(pull > 0 || pulling) && <div className="ptr" style={{ transform: `translate(-50%, ${pulling ? 14 : pull - 44}px)`, opacity: pulling ? 1 : Math.min(1, pull / 60) }} aria-hidden="true"><span className={pulling ? 'spin' : ''} style={pulling ? undefined : { display: 'inline-block', transform: `rotate(${pull * 4}deg)` }}><Icon n="refresh" size={20} /></span></div>}
         <aside className="rail">
           <div className="brand"><span className="logo sm">P</span>La Placeta</div>
@@ -140,8 +143,8 @@ export default function Dashboard({ name }) {
             {nav.map(([k, v]) => <button key={k} className={'nav' + (view === k ? ' on' : '')} aria-current={view === k ? 'page' : undefined} onClick={() => go(k)}><Icon n={v.icon} size={20} />{lab(k)}{k === 'notifications' && unread > 0 && <span className="nav-n">{unread}</span>}</button>)}
           </nav>
           <div className="rail-f">
-            <button className="nav" onClick={() => setTheme(theme === 'dark' ? 'light' : theme === 'light' ? 'auto' : 'dark')}><Icon n={theme === 'dark' ? 'moon' : 'sun'} size={20} />Tema: {theme === 'auto' ? 'automático' : theme === 'dark' ? 'oscuro' : 'claro'}</button>
-            <div className="who"><span className="avatar">{String(name).slice(0, 1).toUpperCase()}</span><span className="who-n">{name}</span><a className="icon-btn" href="/api/auth/logout" aria-label="Salir" title="Salir"><Icon n="logout" size={18} /></a></div>
+            <button className="nav" onClick={() => { setSound(!snd); setSnd(!snd) }}><Icon n={snd ? 'volume' : 'volumeoff'} size={20} />Sonidos: {snd ? 'sí' : 'no'}</button>
+            <div className="who"><span className="avatar">{String(name).slice(0, 1).toUpperCase()}</span><span className="who-n">{name}</span><form method="post" action="/api/auth/logout" style={{ display: 'contents' }}><button className="icon-btn" aria-label="Salir" title="Salir"><Icon n="logout" size={18} /></button></form></div>
           </div>
         </aside>
 
@@ -179,10 +182,10 @@ export default function Dashboard({ name }) {
           </main>
           <footer className="foot">
             <div><div className="brand" style={{ padding: 0 }}><span className="logo sm">P</span>La Placeta</div><p>Tu banca de siempre, con la calma de hoy. Cuentas, tarjetas, transferencias y pagos en un único sitio.</p></div>
-            <div><h4>Tu banca</h4><a href="#/transferencias">Transferencias</a><a href="#/tarjetas">Tarjetas</a><a href="#/documentos">Documentos</a><a href="#/solicitar">Solicitar</a></div>
+            <div><h4>Tu banca</h4><a href="#/transferencias">Transferencias</a><a href="#/tarjetas">Tarjetas</a><a href="#/documentos">Documentos</a><a href="#/productos">Productos</a></div>
             <div><h4>Seguridad</h4><p>Conexión cifrada</p><p>Operaciones sin duplicados</p><a href="#/seguridad">Revisar mi seguridad</a></div>
             <div><h4>Ayuda</h4><a href="#/ayuda">Centro de ayuda</a><a href="/legal/terminos">Términos y condiciones</a><a href="/legal/privacidad">Privacidad</a></div>
-            <div><h4>Cuenta</h4><a href="#/avisos">Avisos</a><a href="/api/auth/logout">Cerrar sesión</a></div>
+            <div><h4>Cuenta</h4><a href="#/avisos">Avisos</a><form method="post" action="/api/auth/logout"><button className="link-btn">Cerrar sesión</button></form></div>
             <div className="copy">© {new Date().getFullYear()} Banca La Placeta · Operada sobre Placeta One</div>
           </footer>
         </div>
@@ -199,9 +202,9 @@ export default function Dashboard({ name }) {
           <Modal title="Más" onClose={closeModal}>
             <ul className="rows">
               {nav.filter(([k]) => !mobileMain.includes(k)).map(([k, v]) => <li key={k}><button className="row" onClick={() => go(k)}><span className="dot in"><Icon n={v.icon} size={18} /></span><span className="row-m"><b>{lab(k)}</b>{k === 'notifications' && unread > 0 && <small>{unread} sin leer</small>}</span></button></li>)}
+              <li><button className="row" onClick={() => { setSound(!snd); setSnd(!snd) }}><span className="dot in"><Icon n={snd ? 'volume' : 'volumeoff'} size={18} /></span><span className="row-m"><b>Sonidos</b><small>{snd ? 'Activados' : 'Silenciados'}</small></span></button></li>
               {!inst.standalone && <li><button className="row" onClick={install}><span className="dot in"><Icon n="download" size={18} /></span><span className="row-m"><b>Instalar app</b><small>Pantalla completa, sin barra del navegador</small></span></button></li>}
-              <li><button className="row" onClick={() => setTheme(theme === 'dark' ? 'light' : theme === 'light' ? 'auto' : 'dark')}><span className="dot in"><Icon n="moon" size={18} /></span><span className="row-m"><b>Tema</b><small>{theme === 'auto' ? 'Automático' : theme === 'dark' ? 'Oscuro' : 'Claro'}</small></span></button></li>
-              <li><a className="row" href="/api/auth/logout"><span className="dot out"><Icon n="logout" size={18} /></span><span className="row-m"><b>Salir</b><small>{name}</small></span></a></li>
+              <li><form method="post" action="/api/auth/logout"><button className="row"><span className="dot out"><Icon n="logout" size={18} /></span><span className="row-m"><b>Salir</b><small>{name}</small></span></button></form></li>
             </ul>
           </Modal>
         )}

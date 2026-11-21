@@ -158,10 +158,26 @@ r = await call('GET', '/api/gateway'); t('la pasarela antigua (cobro con DIP del
 
 r = await call('POST', '/api/ops', { body: { op: 'org_unidad', iban: 'PZ-0001-0005', valores: { nombre: 'X' } }, origin: 'https://evil.example' }); t('origen ajeno → 403', r.status === 403, r.status)
 
+console.log('Deudas, reclamaciones, saldo RBU, exportar y operaciones nuevas')
+r = await call('GET', '/api/bank/deudas'); t('lista de deudas', r.status === 200 && Array.isArray(r.json.deudas), r.status)
+r = await call('POST', '/api/bank/deudas/d1/pagar', { body: { desde_iban: 'PZ-0001-0001', importe: 10 } }); t('pagar deuda sin Idempotency-Key → 400', r.status === 400, r.status)
+r = await call('POST', '/api/bank/deudas/d1/pagar', { body: { desde_iban: 'PZ-0001-0001', importe: 10 }, idem: 'corta' }); t('clave de menos de 8 caracteres → 400', r.status === 400, r.status)
+r = await call('POST', '/api/bank/deudas/d1/pagar', { body: { desde_iban: 'PZ-0001-0001', importe: 10 }, idem: 'x'.repeat(81) }); t('clave de más de 80 caracteres → 400', r.status === 400, r.status)
+r = await call('POST', '/api/bank/deudas/d1/pagar', { body: { desde_iban: 'PZ-0001-0001', importe: 10 }, idem: 'pago-deuda-0001' }); t('pago parcial de deuda', r.status === 201, JSON.stringify(r.json))
+r = await call('POST', '/api/bank/deudas/d1/pagar', { body: { desde_iban: 'PZ-0001-0001', importe: 10 }, idem: 'pago-deuda-0001' }); t('reintento con la misma clave no suma dos veces', r.status === 201 && r.json.pendiente === 30, JSON.stringify(r.json))
+r = await call('POST', '/api/bank/deudas/d1/pagar', { body: { desde_iban: 'no valido!', importe: 10 }, idem: 'pago-deuda-0002' }); t('IBAN no válido → 422', r.status === 422, r.status)
+r = await call('POST', '/api/bank/deudas/d2/disputa', { body: { motivo: 'corto' } }); t('reclamación con motivo corto → 422', r.status === 422, r.status)
+r = await call('POST', '/api/bank/deudas/d2/disputa', { body: { motivo: 'Me cobraron dos veces este recibo' } }); t('reclamar una deuda pagada', r.status === 201, JSON.stringify(r.json))
+r = await call('GET', '/api/bank/disputas'); t('mis reclamaciones', r.status === 200 && r.json.disputas?.length >= 1)
+r = await call('GET', '/api/bank/rbu/saldo'); t('saldo RBU', r.status === 200 && r.json.saldo === 100)
+r = await call('GET', '/api/bank/exportar'); t('exportar mis datos', r.status === 200 && !!r.json.dip)
+r = await op('subv_revertir', 'PZ-0001-0005', { id: 'S1', motivo: 'corto' }); t('revertir con motivo < 10 caracteres → 400', r.status === 400, r.status)
+r = await call('GET', '/api/ops?iban=PZ-0001-0005'); t('el catálogo trae el tipo de autorización', r.json.ops?.find((o) => o.id === 'cliente_crear')?.auth === 'clave' && r.json.ops?.some((o) => o.id === 'conv_conceder'))
+
 console.log('Sesiones')
 r = await call('GET', '/api/bank/sessions'); t('mis sesiones', r.status === 200 && Array.isArray(r.json.sesiones))
 r = await call('DELETE', '/api/bank/sessions'); t('cerrar el resto de sesiones', r.status === 200 && r.json.cerradas !== undefined)
-const out = await fetch(BASE + '/api/auth/logout', { headers: { cookie: jar() }, redirect: 'manual' }); keep(out)
+const out = await fetch(BASE + '/api/auth/logout', { method: 'POST', headers: { cookie: jar() }, redirect: 'manual' }); keep(out)
 t('logout revoca y borra la cookie', out.status === 303 && !cookies.sess)
 
 console.log(fails ? `\n${fails} comprobación(es) fallida(s)` : '\nTodo correcto ✔')

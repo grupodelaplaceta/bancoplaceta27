@@ -2,9 +2,10 @@
 import { useState } from 'react'
 import { api, store } from '../../lib/client'
 import { list, sortTx, eur, fmtDate, toCSV, download, signed, txTitle, txDate, txRef } from '../../lib/shape'
+import { DocHead, DocFoot } from './DocParts'
 import { useApp, Modal, Icon, ErrorBox, Empty, Tabs, Spinner } from './ui'
 import Receipts from './Receipts'
-import { ContractView } from './Alta'
+import { ContractView } from './Consent'
 
 const pad = (n) => String(n).padStart(2, '0')
 const last12 = () => Array.from({ length: 12 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); const y = d.getFullYear(), m = d.getMonth(); const end = new Date(y, m + 1, 0).getDate(); return { key: `${y}-${pad(m + 1)}`, label: d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }), from: `${y}-${pad(m + 1)}-01`, to: `${y}-${pad(m + 1)}-${pad(end)}` } })
@@ -14,7 +15,7 @@ export default function Documents() {
   const contracts = store.get('pz:contracts', [])
   return (
     <section className="panel">
-      <Tabs value={tab} onChange={setTab} items={[['stmt', 'Extractos'], ['rec', 'Recibos y certificados'], ['con', 'Contratos', contracts.length || 0]]} />
+      <Tabs value={tab} onChange={setTab} items={[['stmt', 'Extractos'], ['rec', 'Recibos y certificados'], ['con', 'Contratos y autorizaciones', contracts.length || 0]]} />
       {tab === 'stmt' && <Statements />}
       {tab === 'rec' && <Receipts />}
       {tab === 'con' && <Contracts items={contracts} />}
@@ -54,7 +55,7 @@ function StatementModal({ m, d, iban, cur, onClose }) {
   return (
     <Modal title="Extracto" onClose={onClose} wide>
       <div className="print-area">
-        <div className="print-head"><b>Banca La Placeta</b><span>Extracto {m.label} · {iban}</span></div>
+        <DocHead title={'Extracto ' + m.label} sub={iban} />
         <div className="stmt"><div><small>Saldo inicial</small><b>{eur(d.saldo_inicial, cur)}</b></div><div><small>Saldo final</small><b>{eur(d.saldo_final, cur)}</b></div></div>
         {!rows.length ? <Empty icon="list" title="Sin movimientos en el mes" /> : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
@@ -62,7 +63,8 @@ function StatementModal({ m, d, iban, cur, onClose }) {
             <tbody>{rows.map((t, i) => <tr key={t.id || i} style={{ borderTop: '1px solid var(--line)' }}><td>{fmtDate(txDate(t), { day: 'numeric', month: 'short' })}</td><td>{txTitle(t)}</td><td style={{ textAlign: 'right' }}>{eur(signed(t, iban), cur)}</td></tr>)}</tbody>
           </table>
         )}
-      </div>
+        <DocFoot />
+        </div>
       <div className="sheet-f no-print"><button className="btn" onClick={csv} disabled={!rows.length}><Icon n="download" size={18} />CSV</button><button className="btn" onClick={() => window.print()}><Icon n="print" size={18} />Imprimir / PDF</button><button className="btn primary" onClick={onClose}>Cerrar</button></div>
     </Modal>
   )
@@ -70,7 +72,7 @@ function StatementModal({ m, d, iban, cur, onClose }) {
 
 function Contracts({ items }) {
   const [open, setOpen] = useState(null)
-  if (!items.length) return <Empty icon="doc" title="Aún no has firmado contratos" text="Cuando contrates un producto o solicites un préstamo, la copia firmada aparecerá aquí." />
+  if (!items.length) return <Empty icon="doc" title="Aún no has firmado contratos" text="Cuando contrates un producto, programes un pago o autorices un alta, la copia firmada aparecerá aquí." />
   return (
     <>
       <p className="muted s">Las copias se guardan en este navegador. La huella (SHA-256) y la fecha de aceptación también quedan registradas en tu solicitud en la entidad.</p>
@@ -78,7 +80,7 @@ function Contracts({ items }) {
         {items.map((c) => <li key={c.id}><button className="row" onClick={() => setOpen(c)}><span className="dot in"><Icon n="doc" size={18} /></span><span className="row-m"><b>{c.title}</b><small>Aceptado {fmtDate(c.at)}</small></span><span className="chipbtn">Ver</span></button></li>)}
       </ul>
       {open && (
-        <Modal title="Contrato aceptado" onClose={() => setOpen(null)} wide>
+        <Modal title="Documento aceptado" onClose={() => setOpen(null)} wide>
           <ContractView c={{ ...open, at: new Date(open.at).toLocaleString('es-ES') }} />
           <div className="sheet-f no-print"><button className="btn" onClick={() => window.print()}><Icon n="print" size={18} />Imprimir / PDF</button><button className="btn primary" onClick={() => setOpen(null)}>Cerrar</button></div>
         </Modal>

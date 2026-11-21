@@ -57,6 +57,16 @@ La API no tiene endpoint de documentos, así que se generan con los datos: **ext
 
 `link-account`, `personas`, `nominas`, `planes` de entidad, `tarjetas/cargos`, `transfers` entre cuentas de la entidad, `membership` y el resto de `/bk/*` son operaciones **del banco**, no del cliente. Nunca se exponen tal cual: solo salen por la lista blanca de `lib/ops.js`, desde el servidor, para el titular o cotitular de una cuenta cuyo tipo las admite (ver «Gestión de la entidad»).
 
+### Productos, contratos y autorizaciones
+
+- **Productos** (`#/productos`): una sola lista con tus cuentas y, dentro de cada una, sus tarjetas. «Contratar un producto» abre una lista única (Todo / Cuentas / Tarjetas / Préstamos / Otros): elegir → datos → contrato → firma.
+- **Autorizaciones**: cada alta importante muestra un texto con los datos reales, hay que leerlo hasta el final, marcar la aceptación y escribir el nombre completo. Tipos en `lib/contract.js` (`orden`, `diseno`, `nfc`, `empresa`, `clave`, `subvencion`, `gestion`, `datos`, `disputa`, además de los contratos de producto). En operaciones de entidad se asigna con `AUTH` en `lib/ops.js`. ⚠️ Los textos son **plantillas**: sustitúyelos por los de tu asesoría jurídica. La copia queda en el navegador/app (Documentos) y la huella SHA-256 viaja en `motivo` de las solicitudes; para valor probatorio fuerte la entidad debería guardarla también en servidor.
+- **Deudas** (Planes y ayudas → Deudas): pagar total/parcial y reclamar; **RBU** muestra además el saldo prepago; **Seguridad → Mis datos** descarga la copia de datos. Los nombres de campo de pago/reclamación (`desde_iban`, `importe`, `motivo`) están **inferidos** de la documentación.
+
+### App móvil y NFC
+
+La APK carga esta misma web. El NFC (cobrar, alta de NFC de tarjetas, lectura de etiquetas y sus guías) solo aparece dentro de la APK (`lib/appenv.js`); en el navegador no se muestra. Cómo debe identificarse la APK: `docs/APP_MOVIL.md`.
+
 ## Seguridad
 
 - **La clave `plk_…` y el secreto HMAC solo se usan en el servidor** y solo para `POST /sessions`.
@@ -130,6 +140,16 @@ scripts/                  mock-api.mjs, smoke.mjs
 - **Presupuestos**: presupuesto, comprometido, pagado y disponible por unidad y ejercicio; reparto mensual; fijar, repartir en 12 meses, reasignar; pestañas de gastos, recurrentes, solicitudes, nóminas y tareas, fondos y planes, subvenciones y bonos.
 - **Consola** (sección Entidad): todas las demás operaciones del API agrupadas por área.
 
+## Responsables técnicos y de seguridad
+| Técnico | Identificación DIP | Rol |
+|---|---|---|
+| Mikel Alegre | DIP-23749931M | Responsable técnico y de seguridad |
+
+Contacto de seguridad: malegre@laplaceta.org (ver `SECURITY.md`). Si el repositorio pasa a ser público, sustituye el DIP por un contacto institucional (DEVAI Art. 38).
+
+## DEVAI
+Nivel DEVAI: **2** (asumido; confirmar) · Manual 2.0 · Estado: activo. Normas para agentes en `AGENTS.md`; política de seguridad en `SECURITY.md`; auditorías en `docs/audits/`; cambios en `CHANGELOG.md`.
+
 ## Ayuda, solicitudes, legales y NFC
 
 - **Ayuda** (`#/ayuda` en la app y `/ayuda` público): guías paso a paso (contratar cuenta, préstamo, bono RBU, subvención, diseños, NFC, firma, códigos de error…). El contenido está en `lib/help.js`; en móvil sale en «Más → Ayuda».
@@ -137,7 +157,10 @@ scripts/                  mock-api.mjs, smoke.mjs
 - **Textos legales** (`/legal/<slug>`): términos, privacidad, aviso legal, condiciones de cuentas y tarjetas, cookies. **Son textos modelo: que los revise tu asesor legal** y completa el titular en «Aviso legal».
 - **Códigos de error** `PZ-…` (`lib/errors.js`): se muestran en cada error y en los pagos rechazados; la tabla está en Ayuda → «Códigos de error».
 - **Cobrar con NFC** (cuentas de empresa e institucionales): importe → acercar tarjeta → firmar con el círculo → `cargo_crear` (+ `cargo_liquidar` opcional). Usa Web NFC (solo Chrome para Android con HTTPS); si no hay lector se escribe la referencia a mano. Un navegador **no puede leer ni emular una tarjeta EMV**: lee la etiqueta NDEF/serie de una tarjeta que lleve su referencia (formato inferido: texto, `ref:XXX` o URL). Confírmalo con tu entidad.
-- Portada: en PC es una web con acceso a «Banca online»; en móvil (≤900 px) es una pantalla tipo app con botón de entrar.
+- Portada: en PC es una web con acceso a «Banca online»; en móvil (≤900 px) es una pantalla tipo app con promociones, noticias y botón de entrar. Los textos de promos y noticias son de ejemplo: edítalos en `lib/news.js`.
+
+## Documentos
+Logo en `public/logo-banco.png`; cabecera y pie en `app/components/DocParts.js`; el aviso sobre los Placetas y el nombre del banco se editan en `lib/docs.js`.
 
 ## Diseño
 

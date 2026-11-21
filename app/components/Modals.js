@@ -2,15 +2,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, useRes, newKey } from '../../lib/client'
 import { list, pick, eur, facts, signed, txTitle, parseAmount } from '../../lib/shape'
+import { DocHead, DocFoot } from './DocParts'
 import { useApp, Modal, Icon, ErrorBox, Spinner, CopyBtn, KV } from './ui'
 import { PayStatus } from './PayStatus'
 import { SignCircle } from './Sign'
+import Consent from './Consent'
+import { buildAuth } from '../../lib/contract'
 
 const localInput = (d) => { const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}` }
 
 /* ---------- Transferencia: formulario → confirmar → resultado (inmediata o programada) ---------- */
 export function TransferModal({ preset, onClose }) {
-  const { accounts, iban: cur, bumpAll } = useApp()
+  const { accounts, iban: cur, bumpAll, name, info } = useApp()
+  const proofRef = useRef(null)
   const ben = useRes('beneficiaries', 0)
   const benef = list(ben.data, 'beneficiarios')
   const [from, setFrom] = useState(preset?.from || cur || accounts[0]?.iban)
@@ -52,7 +56,7 @@ export function TransferModal({ preset, onClose }) {
       const [d] = await Promise.all([api(sched ? 'transfers/scheduled' : 'transfers', { method: 'POST', body: payload, idem: key.current.k }), new Promise((r) => setTimeout(r, 1100))])
       setRes(d)
       if (save && !benef.some((b) => b.iban === dest)) api('beneficiaries', { method: 'POST', body: { alias: alias.trim() || dest, iban: dest }, idem: newKey() }).catch(() => {})
-      bumpAll(); setStep('done')
+      proofRef.current?.save?.(); bumpAll(); setStep('done')
     } catch (e) {
       await new Promise((r) => setTimeout(r, 600))
       setErr(e)
@@ -106,8 +110,13 @@ export function TransferModal({ preset, onClose }) {
           </div>
           <p className="hint ok"><Icon n="info" size={14} /> Si se corta la conexión puedes volver a pulsar enviar: el banco no duplicará el pago.</p>
           <ErrorBox error={err} />
-          <SignCircle onSigned={send} busy={busy} label={sched ? 'Toca el círculo para firmar y programar' : 'Toca el círculo para firmar y enviar'} />
-          <div className="sheet-f"><button className="btn" onClick={() => setStep('form')} disabled={busy}>Volver</button></div>
+          {sched
+            ? <Consent maxH="30vh" busy={busy} error={null} cta="Autorizar y programar" onBack={() => setStep('form')} onAccept={(p) => { proofRef.current = p; send() }}
+                contract={buildAuth({ kind: 'orden', bank: info?.banco, client: name, subject: dest, rows: [['Cuenta de origen', from], ['IBAN de destino', dest + (look?.titular ? ` (${look.titular})` : '')], ['Importe', eur(n, a?.currency)], ['Concepto', memo.trim() || 'Sin concepto'], ['Primera ejecución', when_.toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })], ['Repetición', every ? `Cada ${every} días hasta que la canceles` : 'Una sola vez']] })} />
+            : <>
+                <SignCircle onSigned={send} busy={busy} label="Toca el círculo para firmar y enviar" />
+                <div className="sheet-f"><button className="btn" onClick={() => setStep('form')} disabled={busy}>Volver</button></div>
+              </>}
         </>
       )}
       {step === 'sending' && <PayStatus state="processing" amount={eur(n, a?.currency)} title={sched ? 'Programando…' : 'Enviando tu dinero…'} text="No cierres esta pantalla." />}
@@ -143,10 +152,11 @@ export function DetailModal({ title, item, onClose }) {
   return (
     <Modal title={title} onClose={onClose}>
       <div className="print-area">
-        <div className="print-head"><b>Banca La Placeta</b><span>{title} · {iban}</span></div>
+        <DocHead title={title} sub={iban} />
         {isTx && <div className="confirm-amt">{n < 0 ? '' : '+'}{eur(n, item.moneda || item.currency)}<small>{txTitle(item)}</small></div>}
         <KV rows={facts(item, isTx ? ['importe', 'concepto', 'descripcion'] : [], item.moneda || 'PZ')} />
-      </div>
+        <DocFoot />
+        </div>
       <div className="sheet-f no-print">
         <button className="btn" onClick={() => window.print()}><Icon n="print" size={18} />Imprimir</button>
         <button className="btn primary" onClick={onClose}>Cerrar</button>

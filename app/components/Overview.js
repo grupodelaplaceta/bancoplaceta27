@@ -6,7 +6,7 @@ import { kindOf, QUICK, ACTIONS, KIND_LABEL } from '../../lib/kinds'
 import { useApp, AccountCard, TxRow, FlowChart, Skel, ErrorBox, Empty, Icon, CopyBtn, KV } from './ui'
 
 export default function Overview() {
-  const { name, accounts, iban, setIban, tick, go, openTransfer, openAlta, openDetail, unread, can } = useApp()
+  const { name, accounts, iban, setIban, tick, go, openTransfer, openAlta, openDetail, unread, can, isApp } = useApp()
   const cur = accounts.find((a) => a.iban === iban) || accounts[0]
   const raw = cur?.raw
   const tx = useRes(iban ? `accounts/${iban}/transactions?limite=100` : null, tick)
@@ -57,14 +57,14 @@ export default function Overview() {
         <div className="sec-h"><h2>Tus cuentas</h2></div>
         <div className="cards-row">
           {accounts.map((a) => <AccountCard key={a.iban} acc={a} active={a.iban === iban} onClick={() => setIban(a.iban)} />)}
-          {can('me:contratar') && <button className="pcard add" onClick={() => openAlta('cuenta')}><Icon n="plus" size={22} /><span>Abrir cuenta nueva</span></button>}
+          {can('me:contratar') && <button className="pcard add" onClick={() => openAlta('producto')}><Icon n="plus" size={22} /><span>Abrir cuenta nueva</span></button>}
         </div>
       </section>
 
       <section className="quick" aria-label="Acciones rápidas">
         {(QUICK[kindOf(raw)] || QUICK.personal).map((id) => {
-          const x = ACTIONS[id]; if (x.needs && !can(x.needs)) return null
-          const run = () => (x.view ? go(x.view) : x.run === 'transfer' ? openTransfer() : x.run === 'schedule' ? openTransfer({ schedule: true }) : openAlta('cuenta'))
+          const x = ACTIONS[id]; if ((x.needs && !can(x.needs)) || (x.view === 'nfc' && !isApp)) return null
+          const run = () => (x.view ? go(x.view) : x.run === 'transfer' ? openTransfer() : x.run === 'schedule' ? openTransfer({ schedule: true }) : openAlta('producto'))
           return <button key={id} className="qa" onClick={run}><Icon n={x.icon} />{x.label}</button>
         })}
         {cur && <div className="qa ghostqa"><span className="s muted">{KIND_LABEL[kindOf(raw)]}</span><b className="mono">{cur.iban}</b><CopyBtn text={cur.iban} /></div>}

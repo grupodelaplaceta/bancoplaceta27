@@ -2,17 +2,20 @@
 import { useState } from 'react'
 import { useRes, api, newKey } from '../../lib/client'
 import { list, pick, eur, fmtDate } from '../../lib/shape'
+import { OpBtn } from './OpModal'
+import Consent from './Consent'
+import { buildAuth } from '../../lib/contract'
 import { useApp, Badge, Skel, ErrorBox, Empty, Icon, Modal, Spinner, Tabs, KV } from './ui'
 
 const isOff = (st) => /susp|block|bloq|cancel|expir|caduc/i.test(st || '')
 
 export default function Cards() {
-  const { hint } = useApp()
+  const { hint, isApp } = useApp()
   const [tab, setTab] = useState(hint?.tab || 'cards')
   return (
     <section className="stack">
       <Tabs value={tab} onChange={setTab} items={[['cards', 'Mis tarjetas'], ['shop', 'Tienda de diseños'], ['mine', 'Mis diseños']]} />
-      {tab === 'cards' && <p className="nfc-note"><Icon n="nfc" size={18} /><span>Con una tarjeta activa puedes <b>pagar por NFC</b> acercándola al terminal del comercio. <a className="link" href="#/ayuda/pagar-nfc">Cómo funciona</a></span></p>}
+      {tab === 'cards' && isApp && <p className="nfc-note"><Icon n="nfc" size={18} /><span>Con una tarjeta activa puedes <b>pagar por NFC</b> acercándola al terminal del comercio. <a className="link" href="#/ayuda/pagar-nfc">Cómo funciona</a></span></p>}
       {tab === 'cards' && <MyCards />}
       {tab === 'shop' && <Shop />}
       {tab === 'mine' && <Owned />}
@@ -21,7 +24,7 @@ export default function Cards() {
 }
 
 function MyCards() {
-  const { iban, tick, bump, toast, can } = useApp()
+  const { iban, tick, bump, toast, can, openAlta, isApp } = useApp()
   const r = useRes(iban ? `accounts/${iban}/cards` : null, tick)
   const cards = list(r.data, 'tarjetas')
   const [paint, setPaint] = useState(null), [busy, setBusy] = useState('')
@@ -34,7 +37,8 @@ function MyCards() {
     <>
       <ErrorBox error={r.error} onRetry={r.reload} />
       {r.loading && !r.data && <Skel n={3} />}
-      {!r.loading && !r.error && !cards.length && <Empty icon="card" title="Sin tarjetas" text="Esta cuenta no tiene tarjetas asociadas." />}
+      <div className="actgrid">{can('me:contratar') && <button className="btn primary" onClick={() => openAlta('tarjeta')}><Icon n="plus" size={18} />Contratar una tarjeta</button>}{isApp && <OpBtn id="nfc_fijar" icon="nfc" label="Dar de alta NFC de una tarjeta" note="Vincula el identificador NFC de una tarjeta de tu entidad para poder cobrar con ella por NFC. Puedes leerlo acercando la tarjeta." onDone={bump} />}</div>
+      {!r.loading && !r.error && !cards.length && <Empty icon="card" title="Sin tarjetas" text="Esta cuenta no tiene tarjetas asociadas. Puedes contratar una desde el catálogo de tu entidad." />}
       <div className="cards-grid">
         {cards.map((c, i) => {
           const off = isOff(c.estado), ref = String(c.ref ?? i)
@@ -52,6 +56,7 @@ function MyCards() {
               {can('me:seguridad') && (
                 <div className="sheet-f" style={{ justifyContent: 'flex-start', margin: 0 }}>
                   <button className={'chipbtn' + (off ? '' : ' danger')} disabled={busy === ref} onClick={() => toggle(c)}>{busy === ref ? <Spinner /> : <><Icon n="lock" size={14} />{off ? 'Reactivar' : 'Suspender'}</>}</button>
+                  {isApp && <OpBtn id="nfc_fijar" small icon="nfc" label="NFC" prefill={{ ref }} hidden={['ref']} onDone={bump} />}
                   <button className="chipbtn" onClick={() => setPaint(c)}><Icon n="gift" size={14} />Diseño</button>
                 </div>
               )}
@@ -122,13 +127,14 @@ function Shop() {
 }
 
 function BuyModal({ design: d, onClose }) {
-  const { accounts, iban, bumpAll, toast, can } = useApp()
+  const { accounts, iban, bumpAll, toast, can, name, info } = useApp()
+  const [terms, setTerms] = useState(false)
   const [from, setFrom] = useState(iban || accounts[0]?.iban), [busy, setBusy] = useState(false), [err, setErr] = useState(null), [key, setKey] = useState(newKey)
   const a = accounts.find((x) => x.iban === from)
   const short = a && Number(d.precio) > a.available
-  const go = async () => {
+  const go = async (proof) => {
     setBusy(true); setErr(null)
-    try { await api('designs/' + encodeURIComponent(d.codigo) + '/buy', { method: 'POST', body: { iban: from }, idem: key }); toast('Diseño comprado'); bumpAll(); onClose() }
+    try { await api('designs/' + encodeURIComponent(d.codigo) + '/buy', { method: 'POST', body: { iban: from }, idem: key }); proof?.save?.(); toast('Diseño comprado'); bumpAll(); onClose() }
     catch (e) { if (e.definitive) setKey(newKey()); setErr(e); setBusy(false) }
   }
   return (
@@ -139,9 +145,12 @@ function BuyModal({ design: d, onClose }) {
         <select value={from} onChange={(e) => setFrom(e.target.value)}>{accounts.map((x) => <option key={x.iban} value={x.iban}>{x.name} · {x.iban} · {eur(x.available, x.currency)}</option>)}</select>
       </label>
       {short && <p className="hint">Saldo insuficiente en esa cuenta.</p>}
-      <ErrorBox error={err} />
+      <ErrorBox error={terms ? null : err} />
       {!can('me:transfer') && <ErrorBox error={{ message: 'Tu sesión no tiene permiso para pagar.' }} />}
-      <div className="sheet-f"><button className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" onClick={go} disabled={busy || short || !can('me:transfer')}>{busy ? <Spinner /> : 'Pagar ' + eur(d.precio)}</button></div>
+      {terms
+        ? <Consent maxH="28vh" busy={busy} error={err} cta={'Aceptar y pagar ' + eur(d.precio)} onBack={() => setTerms(false)} onAccept={go}
+            contract={buildAuth({ kind: 'diseno', bank: info?.banco, client: name, subject: d.nombre, rows: [['Diseño', d.nombre], ['Código', d.codigo], ['Precio', eur(d.precio)], ['Cuenta de cargo', from], ...(d.licencia ? [['Licencia', d.licencia]] : [])] })} />
+        : <div className="sheet-f"><button className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" onClick={() => setTerms(true)} disabled={short || !can('me:transfer')}>Ver condiciones</button></div>}
     </Modal>
   )
 }

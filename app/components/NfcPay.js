@@ -11,7 +11,7 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫']
 
 /** Terminal de cobro: el comercio escribe el importe, el cliente acerca su tarjeta (NFC) y se firma el cobro. */
 export default function NfcPay() {
-  const { iban, ops, bumpAll } = useApp()
+  const { iban, ops, bumpAll, isApp } = useApp()
   const [step, setStep] = useState('amount') // amount | tap | sign | sending | done | rejected | pending
   const [amt, setAmt] = useState(''), [ref, setRef] = useState(''), [manual, setManual] = useState(false), [auto, setAuto] = useState(true)
   const [err, setErr] = useState(null), [res, setRes] = useState(null), [nfcErr, setNfcErr] = useState('')
@@ -64,6 +64,7 @@ export default function NfcPay() {
   }
   const reset = () => { stop(); setAmt(''); setRef(''); setManual(false); setErr(null); setRes(null); setNfcErr(''); idem.current = newKey(); setStep('amount') }
   const money = eur(n)
+  if (!isApp) return <section className="panel onboard"><div className="onboard-i"><Icon n="phone" size={30} /></div><h2>Disponible en la app móvil</h2><p className="muted">El cobro por NFC solo funciona desde la aplicación móvil oficial de La Placeta. Ábrela en tu móvil para cobrar con tarjeta.</p></section>
 
   return (
     <section className="panel nfcpay">

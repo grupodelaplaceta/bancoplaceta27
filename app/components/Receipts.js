@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useRes, api } from '../../lib/client'
 import { list, pick, eur, fmtDate, txTitle, txDate, sortTx, txRef, facts } from '../../lib/shape'
+import { DocHead, DocFoot } from './DocParts'
 import { useApp, Skel, ErrorBox, Empty, Icon, Badge, Modal, KV, Spinner } from './ui'
 
 export default function Receipts() {
@@ -41,10 +42,11 @@ function ReceiptModal({ item, iban, onClose }) {
   return (
     <Modal title="Recibo" onClose={onClose}>
       <div className="print-area">
-        <div className="print-head"><b>Banca La Placeta</b><span>Recibo · {iban}</span></div>
+        <DocHead title="Recibo" sub={iban} />
         <KV rows={facts(item, [], item.moneda || 'PZ')} />
         {cert && (<><h4 className="mt">Certificado de cálculo</h4><KV rows={facts(cert, [], 'PZ')} /></>)}
-      </div>
+        <DocFoot />
+        </div>
       <ErrorBox error={err} />
       <div className="sheet-f no-print">
         {ref && !cert && <button className="btn" onClick={load} disabled={busy}>{busy ? <Spinner /> : <><Icon n="doc" size={18} />Certificado de cálculo</>}</button>}

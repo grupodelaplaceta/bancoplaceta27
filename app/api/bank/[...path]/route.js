@@ -40,7 +40,7 @@ async function handle(req, { params }) {
   let body, idem
   if (rule.idem) {
     idem = req.headers.get('idempotency-key')
-    if (!isIdemKey(idem)) return bad(400, 'Falta una clave de idempotencia válida (Idempotency-Key).')
+    if (!isIdemKey(idem, rule.idemMax)) return bad(400, 'Falta una clave de idempotencia válida (Idempotency-Key).')
   }
   if (rule.body) {
     const raw = await req.json().catch(() => ({}))

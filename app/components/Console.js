@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import { runOp } from '../../lib/opsclient'
-import { ROW_ACTIONS, SHORT, rowId } from '../../lib/opsui'
+import { ROW_ACTIONS, SHORT, rowId, NFC_OPS } from '../../lib/opsui'
 import { OPS_LABEL } from '../../lib/kinds'
 import { useApp, Spinner, ErrorBox, Icon, Empty } from './ui'
 import { Data } from './Data'
@@ -10,7 +10,8 @@ import { OpBtn } from './OpModal'
 // Consola de gestión: TODAS las funciones de la cuenta activa, agrupadas. Las consultas sin datos se cargan solas
 // (en tabla, con botones en cada fila) y las acciones abren su formulario.
 export default function Console({ only }) {
-  const { ops, iban, tick, opsKind } = useApp()
+  const { ops: allOps, iban, tick, opsKind, isApp } = useApp()
+  const ops = useMemo(() => allOps.filter((o) => isApp || !NFC_OPS.includes(o.id)), [allOps, isApp])
   const groups = useMemo(() => {
     const m = {}; for (const o of ops) if (!only || only.includes(o.g)) (m[o.g] ||= []).push(o); return m
   }, [ops, only])

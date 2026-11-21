@@ -1,0 +1,5 @@
+# Candidatos indicados: gdelaplaceta / grupodelaplaceta (sin verificar cuál existe en GitHub). Descomentar con el usuario o equipo real, p. ej. @grupodelaplaceta/<equipo>.
+# Rutas sensibles: sesion, rutas API y operaciones de entidad. Sustituir por el usuario/equipo de GitHub del responsable.
+# /lib/session.js @PENDIENTE
+# /lib/ops.js @PENDIENTE
+# /app/api/ @PENDIENTE

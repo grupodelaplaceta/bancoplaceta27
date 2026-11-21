@@ -5,11 +5,14 @@ import { useApp, Modal, Spinner, ErrorBox, Icon, CopyBtn } from './ui'
 import { Data, hasSecret } from './Data'
 import { SignCircle } from './Sign'
 import { nfcSupported, readNfc } from '../../lib/nfc'
+import Consent from './Consent'
+import { buildAuth } from '../../lib/contract'
 
 /** Formulario de una operación de gestión (campos, confirmación, resultado). El servidor valida todo; aquí solo se piden los datos. */
 export function OpModal({ id, prefill = {}, hidden = [], title, onClose, onDone, note, context }) {
-  const { ops, iban, toast } = useApp()
+  const { ops, iban, toast, name, info } = useApp()
   const op = ops.find((o) => o.id === id)
+  const proofRef = useRef(null)
   const [vals, setVals] = useState(prefill), [step, setStep] = useState(op?.m === 'GET' && !op.f.some((f) => f.req && !prefill[f.k]) ? 'run' : 'form')
   const [typed, setTyped] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(null), [res, setRes] = useState(null)
   const idem = useRef(newKey()), started = useRef(false)
@@ -31,14 +34,14 @@ export function OpModal({ id, prefill = {}, hidden = [], title, onClose, onDone,
     setBusy(true); setErr(null)
     try {
       const d = await runOp(iban, op.id, vals, op.idem ? idem.current : undefined)
-      setRes(d); setStep('done'); if (op.m !== 'GET') toast('Operación realizada')
+      proofRef.current?.save?.(); setRes(d); setStep('done'); if (op.m !== 'GET') toast('Operación realizada')
       onDone?.(d, vals)
     } catch (e) {
       setErr(e); setStep('form')
       if (e.status >= 400 && e.status < 500) idem.current = newKey() // rechazo definitivo: la próxima vez, clave nueva
     } finally { setBusy(false) }
   }
-  const submit = (e) => { e.preventDefault(); if (missing.length) return; op.confirm && op.m !== 'GET' ? setStep('confirm') : run() }
+  const submit = (e) => { e.preventDefault(); if (missing.length) return; (op.confirm || op.auth) && op.m !== 'GET' ? setStep('confirm') : run() }
 
 
   const campo = (f) => (
@@ -73,7 +76,15 @@ export function OpModal({ id, prefill = {}, hidden = [], title, onClose, onDone,
         </form>
       )}
       {step === 'run' && <div className="boot"><Spinner /></div>}
-      {step === 'confirm' && (
+      {step === 'confirm' && op.auth && (
+        <div className="stack">
+          <p>Vas a ejecutar <b>{op.l}</b>. Lee y firma la autorización:</p>
+          {op.typed && <label className="q"><span>Escribe {op.typed} para confirmar</span><input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" /></label>}
+          <Consent maxH="30vh" busy={busy} error={err} disabled={!!(op.typed && typed !== op.typed)} cta="Autorizar y ejecutar" onBack={() => setStep('form')} onAccept={(p) => { proofRef.current = p; run() }}
+            contract={buildAuth({ kind: op.auth, bank: info?.banco, client: name, subject: op.l, rows: op.f.filter((f) => f.t !== 'json' && String(vals[f.k] ?? '').trim()).map((f) => [f.l.replace(/\s*\(.*\)/, ''), String(vals[f.k])]) })} />
+        </div>
+      )}
+      {step === 'confirm' && !op.auth && (
         <div className="stack">
           <p>Vas a ejecutar <b>{op.l}</b>:</p>
           <ul>{op.f.filter((f) => String(vals[f.k] ?? '').trim()).map((f) => <li key={f.k}>{f.l}: <b>{String(vals[f.k])}</b></li>)}</ul>
