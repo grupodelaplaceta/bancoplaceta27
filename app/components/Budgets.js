@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { runOp } from '../../lib/opsclient'
 import { normOrg, flatUnits } from '../../lib/org'
 import { store } from '../../lib/client'
-import { eur } from '../../lib/shape'
+import { eur, parseAmount } from '../../lib/shape'
 import { useApp, Modal, Tabs, Spinner, Skel, ErrorBox, Icon, Badge } from './ui'
 import { OpBtn, ActionMenu } from './OpModal'
 import { Read } from './Console'
@@ -123,7 +123,7 @@ function Summary({ pre, uname, unit, year }) {
 function Split12({ unit, year, base, onClose, onDone }) {
   const { iban, toast } = useApp()
   const [total, setTotal] = useState(base ? String(base) : ''), [busy, setBusy] = useState(false), [done, setDone] = useState(0), [err, setErr] = useState(null)
-  const amount = Number(String(total).replace(',', '.'))
+  const amount = parseAmount(total)
   const go = async () => {
     setBusy(true); setErr(null)
     const cents = Math.round(amount * 100), each = Math.floor(cents / 12)

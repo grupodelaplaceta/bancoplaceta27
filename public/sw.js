@@ -1,8 +1,8 @@
 // Service worker de Banca La Placeta.
 // Guarda SOLO recursos estáticos (JS/CSS/fuentes/iconos) para que la app abra rápido.
 // Nunca guarda /api/* ni páginas HTML: los datos bancarios siempre vienen en vivo del servidor.
-const V = 'placeta-v1'
-const SHELL = ['/offline.html', '/icons/icon-192.png', '/icons/icon-512.png']
+const V = 'placeta-v2'
+const SHELL = ['/offline.html', '/logo-mark.png', '/icons/icon-192.png', '/icons/icon-512.png']
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())) })
 self.addEventListener('activate', (e) => {

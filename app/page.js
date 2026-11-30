@@ -1,3 +1,4 @@
+import { Brand } from './components/Brand'
 import { cookies } from 'next/headers'
 import { readSession } from '../lib/session'
 import Dashboard from './Dashboard'
@@ -5,8 +6,9 @@ import AppHome from './components/AppHome'
 
 export const dynamic = 'force-dynamic'
 
-export default function Page({ searchParams }) {
-  const s = readSession((n) => cookies().get(n)?.value)
+export default async function Page(props) {
+  const searchParams = await props.searchParams, jar = await cookies()
+  const s = readSession((n) => jar.get(n)?.value)
   if (s) return <Dashboard name={s.name} />
   const err = typeof searchParams?.error === 'string' ? searchParams.error.slice(0, 200) : ''
   const go = process.env.DEV_LOGIN === '1' && process.env.NODE_ENV !== 'production' ? 'Entrar (modo pruebas)' : 'Entrar con PlacetaID'
@@ -16,9 +18,9 @@ export default function Page({ searchParams }) {
     <AppHome go={go} err={err} />
     <div className="site">
       <header className="site-nav">
-        <div className="brand"><span className="logo sm">P</span>La Placeta</div>
+        <Brand />
         <nav aria-label="Principal">
-          <a href="#producto">Producto</a><a href="#seguridad">Seguridad</a><a href="/ayuda">Ayuda</a>
+          <a href="#producto">Producto</a><a href="#servicios">Servicios</a><a href="#seguridad">Seguridad</a><a href="/ayuda">Ayuda</a>
           <a className="btn primary" href="/api/auth/login">Banca online</a>
         </nav>
       </header>
@@ -59,6 +61,14 @@ export default function Page({ searchParams }) {
           </div>
         </section>
 
+        <section className="site-sec" id="servicios">
+          <h2>Mucho más que ver tu saldo</h2>
+          <p className="lead">Cada función tiene su guía paso a paso en el centro de ayuda.</p>
+          <div className="feat">
+            {[['transferir', 'Dinero', 'Transferencias, pagos programados, recibos y extractos.'], ['aplicar-diseno', 'Diseños de tarjeta', 'Compra un diseño y póntelo en la tarjeta que elijas.'], ['plan-ahorro', 'Ahorro e inversión', 'Planes, depósitos y seguimiento de tu cartera.'], ['pagos-nfc', 'Cobros y NFC', 'Paga y cobra acercando la tarjeta, o integra el pago en tu web.'], ['deudas', 'Deudas y disputas', 'Paga en parte o del todo y reclama dentro de plazo.'], ['nominas', 'Empresas y entidades', 'Nóminas, cargos, comercios y presupuestos con permisos por tipo de cuenta.']].map(([s_, t, d]) => <a key={s_} href={'/ayuda/' + s_}><b>{t}</b><span>{d}</span></a>)}
+          </div>
+        </section>
+
         <section className="site-sec" id="seguridad">
           <h2>Seguridad de verdad</h2>
           <p className="lead">Entras con tu PlacetaID: no guardamos tu contraseña. La sesión bancaria dura pocos minutos y cada operación se firma en el servidor.</p>
@@ -86,9 +96,10 @@ export default function Page({ searchParams }) {
       </main>
 
       <footer className="foot">
-        <div><div className="brand" style={{ padding: 0 }}><span className="logo sm">P</span>La Placeta</div><p>Tu banca de siempre, con la calma de hoy.</p></div>
+        <div><Brand /><p>Tu banca de siempre, con la calma de hoy.</p></div>
         <div><h4>Producto</h4><a href="#producto">Qué incluye</a><a href="#seguridad">Seguridad</a></div>
         <div><h4>Ayuda</h4><a href="/ayuda">Centro de ayuda</a><a href="#preguntas">Preguntas frecuentes</a><a href="/legal/terminos">Términos y condiciones</a><a href="/legal/privacidad">Privacidad</a></div>
+        <div><h4>Legal</h4><a href="/legal/aviso-legal">Aviso legal</a><a href="/legal/cookies">Cookies</a><a href="/legal/seguridad">Seguridad y fraude</a><a href="/legal/reclamaciones">Reclamaciones</a><a href="/legal/accesibilidad">Accesibilidad</a></div>
         <div><h4>Acceso</h4><a href="/api/auth/login">{go}</a></div>
         <div className="copy">© {new Date().getFullYear()} Banca La Placeta · Operada sobre Placeta One</div>
       </footer>

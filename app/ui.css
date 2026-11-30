@@ -1,0 +1,63 @@
+/* Capa de acabado (v3.2): marca, tarjetas con diseño, portada y sensación de app. Se carga después de globals.css. */
+:root{--paper:#F7F6FB;--r:20px;--ease:cubic-bezier(.2,.8,.2,1)}
+::selection{background:#D9CCF7}
+
+/* Marca */
+.mark{display:block;flex:none;object-fit:contain}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-t{display:grid;font-family:var(--display);font-weight:700;font-size:17px;line-height:1.05;letter-spacing:-.02em}
+.brand-t small{font-family:var(--body);font-size:10.5px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--brand)}
+.top-mark{display:none}
+.bl-logo .mark,.boot .mark{margin-inline:auto}
+.bl-logo{background:none!important}
+
+/* Tarjetas */
+.plastic{aspect-ratio:1.586;gap:10px;padding:clamp(16px,5%,22px);width:100%;max-width:420px;isolation:isolate}
+.plastic>.art{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;z-index:0}
+.plastic.designed::before{z-index:1;background:rgba(10,4,32,.38)}
+.plastic>span:not(.plastic-chip){z-index:2;text-shadow:0 1px 4px rgba(0,0,0,.45)}
+.plastic-brand{display:flex;align-items:center;gap:8px}
+.plastic-brand .mark{filter:drop-shadow(0 1px 4px rgba(0,0,0,.4))}
+.plastic-st{font-size:12px;font-weight:700;background:rgba(255,255,255,.18);border-radius:99px;padding:3px 10px}
+.plastic>.plastic-chip{position:relative;z-index:2;width:40px;height:30px;border-radius:7px;background:#D9B65C}
+.plastic-bot{justify-content:flex-start;gap:22px}
+.sheet .plastic{margin:0 auto 16px;max-width:340px}
+.dimg{position:relative;overflow:hidden}
+.dimg .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dmini{position:relative;flex:none;display:grid;place-items:center;width:66px;aspect-ratio:1.586;padding:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#2C1B6B}
+.dmini .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* Controles */
+.btn{border-radius:var(--r-ctl);transition:transform .15s var(--ease),background .15s,box-shadow .15s}
+.btn.primary{box-shadow:0 8px 18px -10px rgba(75,0,150,.7)}
+.panel{box-shadow:0 1px 2px rgba(31,15,92,.04),0 14px 30px -26px rgba(31,15,92,.35)}
+.row{border-radius:14px}
+
+/* Portada: bloque de servicios */
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin-top:22px}
+.feat a{display:grid;gap:6px;padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--surface);transition:transform .2s var(--ease),border-color .2s}
+.feat a:hover{transform:translateY(-3px);border-color:var(--lilac)}
+.feat b{font-family:var(--display);font-size:17px}.feat span{color:var(--mut);font-size:14.5px}
+
+/* Móvil: aspecto de app */
+@media(max-width:900px){
+  .shell:not([data-view=overview]) .top-mark{display:none}
+  .top-mark{display:block;order:0}
+  .tabbar{background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+  .main main#content>*{animation:viewin .28s var(--ease) backwards;min-width:0}
+  .cards-grid .plastic{margin-inline:auto}
+}
+@keyframes viewin{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}.ah-line{stroke-dashoffset:0}}
+@media print{.plastic{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.ah-chart{max-width:none}
+.plastic-brand .mark{background:#fff;border-radius:50%;padding:2px}
+
+/* Diseño plano: sin degradados. La carga se indica con un parpadeo suave. */
+.skel{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+
+/* Fechas: solo la primera letra en mayúscula */
+.day h4::first-letter,.mes::first-letter{text-transform:uppercase}
+.mes{display:block}
+@media(max-width:900px){.tabbar button{font-size:10px;letter-spacing:-.01em;padding-inline:2px}.tabbar button span{font-size:10px}}

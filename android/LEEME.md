@@ -1,48 +1,46 @@
-# APK de Banco La Placeta
+# App Android de Banco La Placeta
 
-La app Android es un contenedor nativo (WebView) que abre tu backend de Vercel (`APP_URL`).
-Las claves del banco (`plk_…`, firma HMAC) siguen SOLO en el servidor: nunca van dentro del APK.
+Contenedor nativo (WebView) que abre tu web (`APP_URL`). Las claves del banco siguen **solo en el servidor**.
+`targetSdk 36`, `minSdk 24`, paquete `org.laplaceta.banco`.
 
-## Conseguir el APK (sin instalar nada)
-1. Sube todo el proyecto a un repositorio de GitHub (puede ser privado).
-2. Pestaña **Actions** → **Compilar APK** → **Run workflow**.
-3. Cuando termine (3-5 min), abre la ejecución y descarga **BancoLaPlaceta-apk** → `app-debug.apk`.
-4. Pásalo al móvil y ábrelo (permitir «instalar apps desconocidas»).
+## Lo rápido: un solo comando
+En Linux o GitHub Codespaces: `bash android/sacar-bundle.sh` → `BancoLaPlaceta.aab`.
 
-## Con Android Studio
-Abre la carpeta `android/` → Build → Build APK(s).
+## 1. APK de pruebas
+GitHub → **Actions** → *Compilar APK de pruebas* → descargar `app-debug.apk`. No sirve para Google Play.
+En local (Android Studio, o JDK 17 + Gradle 8.13): `gradle -p android assembleDebug`.
 
-## Ajustes
-- Otro dominio: `android/app/build.gradle` → `APP_URL`.
-- Dominio de login: `LOGIN_HOST` (PlacetaID).
+## 2. Clave de firma (una sola vez)
+```sh
+sh android/crear-clave.sh
+cp android/keystore.properties.example android/keystore.properties   # y rellena las contraseñas
+```
+Guarda copia de `upload.jks` y las contraseñas fuera del repositorio. Si la app **ya se distribuye** firmada con otra clave, usa esa.
 
-## Qué hace
-- Sin barra lateral de escritorio, sin instalar-PWA, sin service worker dentro de la app.
-- Botón atrás nativo, pantalla «Sin conexión», capturas de pantalla bloqueadas (FLAG_SECURE).
-- CSV/extractos se guardan en Descargas. Solo HTTPS; enlaces externos se abren fuera.
-- «Imprimir/PDF» no existe en WebView: usa el CSV.
+**Clave de subida perdida:** crea una nueva, exporta `certificado.pem` (lo hace `sacar-bundle.sh`) y pide en Play Console,
+en el apartado de firma de la app, el cambio de la clave de subida. Google solo aceptará el bundle cuando lo apruebe.
 
-## Novedades v1.1
-- **Sesión guardada:** en la app se recuerda tu identidad 30 días (cookie cifrada `rem`) y el banco se renueva solo cuando
-  caduca su token (30-60 min), sin volver a PlacetaID. «Salir» la borra.
-- **Bloqueo de app:** tras 1 min en segundo plano (o al abrirla) pide el PIN/patrón/huella del móvil. Si el móvil no tiene bloqueo, no se pide.
-- **Interfaz nueva:** tarjeta de saldo con degradado, barra inferior flotante, acciones circulares, hojas que deslizan, animaciones y vibración suave.
-- Requiere volver a desplegar la web en Vercel (hay cambios en el servidor) además de recompilar el APK.
+## 3. Compilar para publicar
+- En local: `gradle -p android bundleRelease assembleRelease` → `.aab` (Google Play) y `.apk` (instalación directa).
+- En GitHub: crea los secretos `ANDROID_KEYSTORE_BASE64` (`base64 -w0 android/upload.jks`), `ANDROID_KEYSTORE_PASSWORD`,
+  `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`, y sube la etiqueta `android-vX.Y.Z`.
 
-## Novedades v1.2
-- **Estilo Revolut con colores planos:** sin degradados ni sombras; fondo limpio, tarjetas grises, saldo grande centrado que "sube" al cargar,
-  acciones en círculos, barra inferior plana, barras del sistema que cambian con el tema claro/oscuro.
-- **Animaciones:** entrada de pantallas, hojas que suben, check que se dibuja al enviar dinero, esqueletos de carga, pulsación con rebote.
-- **Sonidos y vibración** (sintetizados, sin archivos): toque, navegación, éxito, error, aviso nuevo, NFC. Se apagan en Más → Ajustes.
-- **Empresa / Entidad** (Más → Empresa, o «Organigrama» en Inicio): organigrama plegable con conectores, buscador, expandir/contraer,
-  vacantes, personas con avatar (toca para ver su ficha) y, en cuentas institucionales, lista de empresas con ficha completa.
-  Solo lo ven titulares/cotitulares de cuentas de empresa o institucionales (lo decide el banco, como antes).
-- **NFC con tarjetas virtuales:** Tarjetas → «Pagar con NFC». Ver abajo.
+## 4. Publicar una actualización
+```sh
+node scripts/android-version.mjs patch     # o minor / major
+git commit -am "Android X.Y.Z" && git push
+git tag android-vX.Y.Z && git push origin android-vX.Y.Z
+```
+Sube el `.aab` a Play Console. Cuando esté publicado, en Vercel:
+- `ANDROID_LATEST_CODE` = nuevo `VERSION_CODE` → la app sugiere actualizar.
+- `ANDROID_MIN_CODE` → obliga a actualizar (solo ante fallos graves y con la versión ya disponible).
 
-## NFC: cómo funciona (y sus límites)
-1. La app pide a `POST /api/nfc/token` un token de un solo uso (60 s) de la tarjeta; el servidor comprueba con el banco que es tuya y está activa.
-2. La app lo emite como tarjeta NFC (HCE, AID `F0504C414345544101`). Hace falta el móvil desbloqueado y la app abierta.
-3. El terminal selecciona el AID y envía `80 CA 00 00 00`; recibe el token y lo valida con `POST /api/nfc/verify`
-   (cabecera `x-nfc-key` = variable `NFC_VERIFY_KEY` de Vercel). Responde `{ ok, ref, iban }`.
-- **No es un pago EMV de Visa/Mastercard:** los TPV normales del mundo real no lo entienden. Sirve para terminales/apps tuyas que hablen este protocolo.
-- El «un solo uso» de `/verify` se guarda en memoria de la instancia; si lo necesitas estricto en Vercel, guarda los usados en una base de datos.
+## Ficha de Google Play
+Icono: `store/google-play/icono_512.png`. Gráfico y capturas: carpeta `store/google-play/`.
+Antes de enviar: URL de privacidad (`https://TU-DOMINIO/legal/privacidad`, completada), declaración de funciones financieras,
+seguridad de los datos, clasificación de contenido, acceso de prueba para los revisores y, si se permite crear cuentas, forma de pedir su borrado.
+
+## Qué hace la app
+Bloqueo con PIN/huella tras 1 min en segundo plano, capturas de pantalla bloqueadas, solo HTTPS, enlaces externos fuera,
+selector de archivos para el logo, CSV en Descargas, NFC con tarjeta virtual (protocolo propio, no EMV:
+`POST /api/nfc/token` y `/api/nfc/verify` con `NFC_VERIFY_KEY`; AID `F0504C414345544101`).

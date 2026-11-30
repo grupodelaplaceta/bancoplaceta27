@@ -2,3 +2,13 @@ node_modules
 .next
 .env*
 !.env.example
+# Android: firma y compilados (nunca al repositorio)
+android/keystore.properties
+android/*.jks
+android/*.keystore
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.aab
+certificado.pem

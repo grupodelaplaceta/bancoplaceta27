@@ -2,6 +2,28 @@
 Formato Keep a Changelog; versionado semantico.
 
 ## [Sin publicar]
+### Textos legales
+- Redactados según el servicio real: Pz virtual sin valor económico, edad mínima 16, contacto junta@laplaceta.org. Pendientes: domicilio completo, número de registro y revisión jurídica.
+
+## [3.2.0] - 2026-11-30
+### Android
+- Version de la app: 26.27.1 (codigo 262701), paquete `org.laplaceta.banco`. Sustituye a la app nativa 26.9.1: desaparecen notificaciones push, widget, acceso con huella propio y el NFC Placezum anterior.
+- targetSdk 36, versionado en `android/version.properties`, firma y AAB para Google Play, aviso de actualizacion, iconos adaptativos, borde a borde, gesto de atras y selector de archivos.
+### Diseno
+- Interfaz totalmente plana: eliminados todos los degradados.
+### Seguridad
+- Corregida una escalada de privilegios: llamar a una cuenta «Ayuntamiento» daba las operaciones de la entidad firmadas con la clave del servidor.
+- Empresas sin acceso a nóminas y planes globales ni a resolver solicitudes; NFC limitado a las tarjetas propias; el JSON de campos adicionales ya no salta la validación.
+- Verificación del DIP manual activada por defecto; PlacetaID exige identificador estable.
+- CSP con nonce, COOP/CORP, `no-store` en la API, rechazo de peticiones desde otros subdominios y límite de intentos de acceso.
+- Next.js 15.5.29 y React 19.2.9. Eliminadas las rutas rotas `/api/gateway/*` y `/api/auth/renew`.
+- Android: el bloqueo de la app ahora se activa.
+### Anadido
+- Operaciones alineadas con la especificación de la API v1; Placeta Joven, avisos a clientes, Justicia, PostBecas, selector de cuenta y ventana de pago.
+- Fuentes incluidas en el proyecto, logo en toda la app, nuevos textos legales y guías de ayuda, bloque de servicios en la portada.
+### Corregido
+- Los diseños de tarjeta se ven y se aplican. Importes como «1.000» se leen como mil. Pago y reclamación de deudas con los campos de la API. La subida de logo usa PNG, JPG o WebP (ya no SVG).
+
 ### Anadido
 - **Deudas y reclamaciones** (API `/me/deudas`, `/me/deudas/{id}/pagar`, `/me/deudas/{id}/disputa`, `/me/disputas`): pago total o parcial con `Idempotency-Key` de 8 a 80 caracteres y reclamación de deudas pagadas dentro de los 60 días. Permiso de sesión nuevo `me:disputas`.
 - **Saldo RBU** de la tarjeta prepago (`/me/rbu/saldo`) y **exportar mis datos** (`/me/exportar`, Seguridad → Mis datos).

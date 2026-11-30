@@ -4,6 +4,7 @@ import { useRes, api, newKey } from '../../lib/client'
 import { list, pick, eur, fmtDate } from '../../lib/shape'
 import { OpBtn } from './OpModal'
 import Consent from './Consent'
+import { CardFace, DesignMedia, uniqueDesigns, useCardDesigns } from './CardArt'
 import { buildAuth } from '../../lib/contract'
 import { useApp, Badge, Skel, ErrorBox, Empty, Icon, Modal, Spinner, Tabs, KV } from './ui'
 
@@ -27,6 +28,8 @@ function MyCards() {
   const { iban, tick, bump, toast, can, openAlta, isApp } = useApp()
   const r = useRes(iban ? `accounts/${iban}/cards` : null, tick)
   const cards = list(r.data, 'tarjetas')
+  const owned = useRes('designs/comprados', tick)
+  const { designOf, remember } = useCardDesigns(cards, list(owned.data, 'disenos'), iban)
   const [paint, setPaint] = useState(null), [busy, setBusy] = useState('')
   const toggle = async (c) => {
     const ref = String(c.ref), next = isOff(c.estado) ? 'active' : 'suspended'
@@ -44,15 +47,7 @@ function MyCards() {
           const off = isOff(c.estado), ref = String(c.ref ?? i)
           return (
             <div key={ref} className="stack" style={{ gap: 8 }}>
-              <div className={'plastic ' + (off ? 'off' : '')}>
-                <span className="plastic-top"><b>La Placeta</b><Badge s={c.estado} /></span>
-                <span className="plastic-num mono">••••&nbsp;••••&nbsp;••••&nbsp;{c.ultimos4 || '••••'}</span>
-                <span className="plastic-bot">
-                  <span><small>Tipo</small><b>{pick(c, ['tipo'], 'Tarjeta')}</b></span>
-                  {c.caduca && <span><small>Caduca</small><b>{fmtDate(c.caduca, { month: '2-digit', year: '2-digit' })}</b></span>}
-                  {c.diseno && <span><small>Diseño</small><b>{c.diseno}</b></span>}
-                </span>
-              </div>
+              <CardFace card={c} design={designOf(c)} off={off} />
               {can('me:seguridad') && (
                 <div className="sheet-f" style={{ justifyContent: 'flex-start', margin: 0 }}>
                   <button className={'chipbtn' + (off ? '' : ' danger')} disabled={busy === ref} onClick={() => toggle(c)}>{busy === ref ? <Spinner /> : <><Icon n="lock" size={14} />{off ? 'Reactivar' : 'Suspender'}</>}</button>
@@ -64,36 +59,38 @@ function MyCards() {
           )
         })}
       </div>
-      {paint && <PaintModal card={paint} iban={iban} onClose={() => setPaint(null)} onDone={() => { setPaint(null); toast('Diseño actualizado'); bump() }} />}
+      {paint && <PaintModal card={paint} current={designOf(paint)} iban={iban} onClose={() => setPaint(null)} onDone={(codigo) => { remember(String(paint.ref), codigo); setPaint(null); toast(codigo ? 'Diseño aplicado' : 'Diseño quitado'); bump() }} />}
     </>
   )
 }
 
-function PaintModal({ card, iban, onClose, onDone }) {
+function PaintModal({ card, current, iban, onClose, onDone }) {
+  const [pre, setPre] = useState(current)
   const { tick } = useApp()
   const r = useRes('designs/comprados', tick)
-  const mine = list(r.data, 'disenos').filter((d) => !d.cuenta_iban || d.cuenta_iban === iban)
+  const mine = uniqueDesigns(list(r.data, 'disenos'), iban)
   const [busy, setBusy] = useState(false), [err, setErr] = useState(null)
-  const apply = async (codigo) => { setBusy(true); setErr(null); try { await api('cards/' + encodeURIComponent(card.ref) + '/diseno', { method: 'POST', body: { codigo } }); onDone() } catch (e) { setErr(e); setBusy(false) } }
+  const apply = async (codigo) => { setBusy(true); setErr(null); try { await api('cards/' + encodeURIComponent(card.ref) + '/diseno', { method: 'POST', body: { codigo } }); onDone(codigo) } catch (e) { setErr(e); setBusy(false) } }
   return (
     <Modal title={'Diseño de la tarjeta •••• ' + (card.ultimos4 || '')} onClose={onClose}>
+      <CardFace card={card} design={pre} />
       <ErrorBox error={r.error} />
       {r.loading && <Skel n={2} />}
       {r.data && !mine.length && <Empty icon="gift" title="No tienes diseños para esta cuenta" text="Compra uno en la tienda de diseños y vuelve aquí." />}
       <ul className="rows">
         {mine.map((d) => (
-          <li key={d.codigo}><div className="row static"><span className="dot in"><Icon n="gift" size={18} /></span>
+          <li key={d.codigo}><div className="row static"><button type="button" className="dmini" onClick={() => setPre(d)} aria-label={'Vista previa de ' + d.nombre}><DesignMedia design={d} /></button>
             <span className="row-m"><b>{d.nombre}</b><small>{d.codigo} · {d.rareza}</small></span>
             <button className="chipbtn" disabled={busy} onClick={() => apply(d.codigo)}>Aplicar</button></div></li>
         ))}
       </ul>
       <ErrorBox error={err} />
-      <div className="sheet-f">{card.diseno && <button className="btn" disabled={busy} onClick={() => apply(null)}>Quitar diseño</button>}<button className="btn primary" onClick={onClose}>Cerrar</button></div>
+      <div className="sheet-f">{current && <button className="btn" disabled={busy} onClick={() => apply(null)}>Quitar diseño</button>}<button className="btn primary" onClick={onClose}>Cerrar</button></div>
     </Modal>
   )
 }
 
-const Thumb = ({ d }) => <div className="dimg" style={d.imagen_url ? { backgroundImage: `url("${String(d.imagen_url).replace(/"/g, '%22')}")` } : undefined} role="img" aria-label={d.nombre}>{!d.imagen_url && <Icon n="gift" size={28} />}</div>
+const Thumb = ({ d }) => <div className="dimg" role="img" aria-label={d.nombre}><Icon n="gift" size={28} /><DesignMedia design={d} /></div>
 
 function Shop() {
   const { tick } = useApp()

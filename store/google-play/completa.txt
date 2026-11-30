@@ -1,0 +1,58 @@
+Tu dinero, a tu ritmo. Banco La Placeta reúne tus cuentas, tarjetas y operaciones en Placetas (Pz) en una app clara, rápida de entender y pensada para el móvil.
+
+Entra con tu PlacetaID y ten tu banca a mano.
+
+TUS CUENTAS DE UN VISTAZO
+• Consulta saldos y el total de tus cuentas.
+• Revisa tus movimientos, búscalos y filtra ingresos y gastos.
+• Exporta a CSV y consulta tus extractos mensuales.
+• Activa el modo discreto para ocultar los saldos.
+
+ENVÍA Y PROGRAMA
+• Haz transferencias entre cuentas de La Placeta.
+• Programa pagos para más adelante o de forma periódica.
+• Guarda tus destinatarios habituales.
+• Comprueba la cuenta de destino antes de enviar.
+
+TARJETAS CON TU ESTILO
+• Consulta tus tarjetas digitales y físicas.
+• Suspende una tarjeta al momento y reactívala cuando quieras.
+• Compra diseños y aplícalos a tu tarjeta.
+• En móviles compatibles, usa la tarjeta virtual NFC en los terminales de La Placeta preparados para ella.
+
+PLANES Y AYUDAS
+• Sigue tus planes y suscripciones.
+• Consulta tus deudas, págalas total o parcialmente y presenta reclamaciones dentro de plazo.
+• Consulta tu saldo RBU y reclama los bonos disponibles.
+• Solicita productos, ayudas y subvenciones.
+
+TODO DOCUMENTADO
+• Lee y firma los contratos desde la app.
+• Guarda copia de tus autorizaciones.
+• Descarga una copia de tus datos.
+
+PARA EMPRESAS Y ENTIDADES
+Según el tipo de cuenta y tus permisos:
+• Gestiona cobros y la pasarela de pago de tu web.
+• Organiza nóminas, presupuestos y organigrama.
+• Administra convocatorias y subvenciones.
+
+SEGURIDAD
+• Acceso con PlacetaID.
+• Bloqueo con el PIN, patrón o huella del móvil tras un tiempo sin usar la app, si hay una sesión abierta.
+• Capturas de pantalla bloqueadas dentro de la app.
+• Conexión cifrada.
+• Control de tus sesiones abiertas.
+
+AYUDA CUANDO LA NECESITES
+El centro de ayuda incluye guías paso a paso para transferir, gestionar tus tarjetas, pagar deudas, firmar operaciones y entender los códigos de error.
+
+INFORMACIÓN IMPORTANTE
+• Los Placetas (Pz) son la unidad de cuenta de la comunidad de La Placeta.
+• Necesitas conexión a Internet, un acceso con PlacetaID y ser cliente de la entidad.
+• Las funciones disponibles dependen del tipo de cuenta, tus permisos y las condiciones de la entidad.
+• Las operaciones están sujetas a saldo, límites y validación.
+• La tarjeta virtual NFC usa un protocolo propio y no sirve en datáfonos convencionales.
+• No compartas tus claves de acceso.
+
+Descarga Banco La Placeta y lleva tu banca contigo.

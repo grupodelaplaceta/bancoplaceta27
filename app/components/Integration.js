@@ -69,11 +69,11 @@ function Overview({ go, has, inst }) {
 }
 
 /* ───────────── Marca ───────────── */
-const BRAND_KEYS = { nombre: ['nombre', 'name'], logo: ['logo', 'logo_url'], color: ['color', 'colour'], texto_legal: ['texto_legal', 'legal'] }
+const BRAND_KEYS = { nombre: ['nombre_visible', 'nombre_comercial', 'nombre'], logo: ['logo_url', 'logo'], color: ['color_principal', 'color'], texto_legal: ['texto_pie', 'texto_legal'] }
 function Brand({ inst, has }) {
   const { iban, toast } = useApp()
   const [target, setTarget] = useState(inst ? 'entidad' : 'comercio')
-  const [f, setF] = useState({ nombre: '', logo: '', color: '#5B2FD9', texto_legal: '' }), [loading, setLoading] = useState(false)
+  const [f, setF] = useState({ nombre: '', logo: '', color: '#4B0096', texto_legal: '' }), [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false), [err, setErr] = useState(null), [file, setFile] = useState(null), [preview, setPreview] = useState(''), [shop, setShop] = useState(iban)
   useEffect(() => { setShop(iban) }, [iban])
   const fileRef = useRef(null)
@@ -100,9 +100,9 @@ function Brand({ inst, has }) {
   const save = async () => {
     setBusy(true); setErr(null)
     try {
-      const v = { nombre: f.nombre, color: f.color }
-      if (!file && f.logo) v.logo = f.logo
-      if (target === 'entidad') v.texto_legal = f.texto_legal
+      const v = { [target === 'entidad' ? 'nombre_visible' : 'nombre_comercial']: f.nombre, color_principal: f.color }
+      if (!file && f.logo) v.logo_url = f.logo
+      if (target === 'entidad') v.texto_pie = f.texto_legal
       else v.iban_comercio = inst ? shop : iban
       await runOp(iban, opId, Object.fromEntries(Object.entries(v).filter(([, x]) => x !== '')))
       if (file) {
@@ -122,9 +122,9 @@ function Brand({ inst, has }) {
         {loading && <Spinner />}
         {inst && target === 'comercio' && <label>IBAN del comercio<input value={shop} onChange={(e) => setShop(e.target.value.toUpperCase())} className="mono" placeholder="PZ-0001-0004" /></label>}
         <label>Nombre que ve el cliente<input value={f.nombre} onChange={set('nombre')} maxLength={80} placeholder="Mi tienda" /></label>
-        <label>Logo (PNG, JPG, WebP o SVG · máx. 512 KB)<input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={pickFile} /></label>
+        <label>Logo (PNG, JPG, o WebP · máx. 512 KB)<input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={pickFile} /></label>
         <label>…o URL del logo (https)<input value={f.logo} onChange={set('logo')} placeholder="https://tu-web.com/logo.png" disabled={!!file} className="mono" /></label>
-        <label>Color de marca<span className="colorrow"><input type="color" value={/^#[0-9a-f]{6}$/i.test(f.color) ? f.color : '#5B2FD9'} onChange={set('color')} aria-label="Color de marca" /><input value={f.color} onChange={set('color')} maxLength={7} className="mono" /></span></label>
+        <label>Color de marca<span className="colorrow"><input type="color" value={/^#[0-9a-f]{6}$/i.test(f.color) ? f.color : '#4B0096'} onChange={set('color')} aria-label="Color de marca" /><input value={f.color} onChange={set('color')} maxLength={7} className="mono" /></span></label>
         {target === 'entidad' && <label>Texto legal<textarea rows={3} value={f.texto_legal} onChange={set('texto_legal')} maxLength={500} placeholder="Pago seguro procesado por…" /></label>}
         <ErrorBox error={err} />
         <div><button className="btn primary" onClick={save} disabled={busy || !f.nombre}>{busy ? <Spinner /> : <><Icon n="check" size={18} />Guardar marca</>}</button></div>

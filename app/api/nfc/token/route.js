@@ -3,7 +3,7 @@ import crypto from 'crypto'
 import { readSession, sameOrigin, seal } from '../../../../lib/session'
 import { upstream } from '../../../../lib/upstream'
 import { list } from '../../../../lib/shape'
-import { normIban } from '../../../../lib/validate'
+import { normIban, isIban } from '../../../../lib/validate'
 import { hit } from '../../../../lib/ratelimit'
 
 export const dynamic = 'force-dynamic'
@@ -22,7 +22,7 @@ export async function POST(req) {
 
   const b = await req.json().catch(() => ({}))
   const iban = normIban(b?.iban), ref = String(b?.ref ?? '')
-  if (!iban || !/^[A-Za-z0-9_.-]{1,80}$/.test(ref)) return J(400, { error: { message: 'Tarjeta no válida.' } })
+  if (!isIban(iban) || !/^[A-Za-z0-9_.-]{1,80}$/.test(ref)) return J(400, { error: { message: 'Tarjeta no válida.' } })
 
   // Es el banco quien dice qué tarjetas son del usuario (con su propio token).
   const r = await upstream(`me/accounts/${encodeURIComponent(iban)}/cards`, { token: s.tok })

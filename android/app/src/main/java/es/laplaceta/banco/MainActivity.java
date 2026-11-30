@@ -41,7 +41,10 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity {
 
     private static final String HOME = BuildConfig.APP_URL;
-    private static final String UA_MARK = " BancoPlacetaApp/" + "1.0";
+    private static final String UA_MARK = " BancoPlacetaApp/" + BuildConfig.VERSION_NAME;
+    private static final int REQ_FILE = 78;
+    private android.webkit.ValueCallback<Uri[]> fileCallback;
+    private android.app.AlertDialog updateDialog;
 
     private static final int REQ_UNLOCK = 77;
     private static final long LOCK_AFTER_MS = 60_000;
@@ -52,6 +55,8 @@ public class MainActivity extends Activity {
     private LinearLayout lockView;
     private KeyguardManager km;
     private boolean locked = false;
+    private boolean updateOffered = false;
+    private static final int BRAND = 0xFF4B0096;
     private volatile boolean trusted = false; // la página actual es nuestro backend (no PlacetaID ni otra)
     private long leftAt = -1; // -1 = arranque en frío
 
@@ -65,7 +70,7 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
-        web.setBackgroundColor(0xFF0B2E59);
+        web.setBackgroundColor(BRAND);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
         root = new FrameLayout(this);
@@ -73,6 +78,11 @@ public class MainActivity extends Activity {
         buildLockView();
         root.addView(lockView);
         setContentView(root);
+        applyInsets();
+        applyBars(BRAND, true);
+        // Atrás (gesto o botón) en Android 13 o superior.
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> { if (!locked && web.canGoBack()) web.goBack(); else finish(); });
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -91,13 +101,28 @@ public class MainActivity extends Activity {
         cm.setAcceptThirdPartyCookies(web, false);
 
         web.addJavascriptInterface(new Bridge(), "PlacetaApp");
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            // Selector de archivos (subida del logo). Solo en páginas de nuestro backend.
+            @Override
+            public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (!trusted) return false;
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = cb;
+                try {
+                    startActivityForResult(params.createIntent(), REQ_FILE);
+                } catch (Exception e) {
+                    fileCallback = null;
+                    return false;
+                }
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) {
                 String h = Uri.parse(url).getHost();
                 trusted = h != null && h.equals(homeHost);
-                applyBars(0xFF0B2E59, true); // azul de acceso hasta que la app fije su tema
+                applyBars(BRAND, true); // azul de acceso hasta que la app fije su tema
             }
 
             @Override
@@ -129,20 +154,20 @@ public class MainActivity extends Activity {
 
     private void showOffline() {
         String html = "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head>"
-                + "<body style='font-family:sans-serif;background:#F4F2FA;color:#0B2E59;display:flex;"
+                + "<body style='font-family:sans-serif;background:#F7F6FB;color:#4B0096;display:flex;"
                 + "flex-direction:column;align-items:center;justify-content:center;height:100vh;margin:0;padding:24px;text-align:center'>"
                 + "<h2>Sin conexión</h2><p>No se ha podido conectar con el banco. Revisa tu internet.</p>"
-                + "<a href='" + HOME + "' style='margin-top:16px;background:#0B2E59;color:#fff;padding:14px 28px;"
-                + "border-radius:14px;text-decoration:none;font-weight:700'>Reintentar</a></body></html>";
+                + "<a href='" + HOME + "' style='margin-top:16px;background:#4B0096;color:#fff;padding:14px 28px;"
+                + "border-radius:12px;text-decoration:none;font-weight:700'>Reintentar</a></body></html>";
         web.loadDataWithBaseURL(HOME, html, "text/html", "utf-8", null);
     }
 
-    // ---- Bloqueo con el PIN / patrón / huella del móvil (la sesión queda recordada 30 días) ----
+    // ---- Bloqueo con el PIN / patrón / huella del móvil (mientras haya una sesión abierta) ----
     private void buildLockView() {
         lockView = new LinearLayout(this);
         lockView.setOrientation(LinearLayout.VERTICAL);
         lockView.setGravity(Gravity.CENTER);
-        lockView.setBackgroundColor(0xFF0B2E59);
+        lockView.setBackgroundColor(BRAND);
         lockView.setPadding(64, 64, 64, 64);
         lockView.setVisibility(View.GONE);
         lockView.setClickable(true);
@@ -169,7 +194,7 @@ public class MainActivity extends Activity {
 
     private boolean hasRemembered() {
         String c = CookieManager.getInstance().getCookie(HOME);
-        return c != null && c.contains("rem=");
+        return c != null && c.contains("sess=");
     }
 
     private boolean shouldLock() {
@@ -202,11 +227,16 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == REQ_UNLOCK && res == RESULT_OK) unlock();
+        if (req == REQ_FILE && fileCallback != null) {
+            fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            fileCallback = null;
+        }
     }
 
     private void applyBars(int color, boolean lightIcons) {
         runOnUiThread(() -> {
             Window w = getWindow();
+            if (root != null) root.setBackgroundColor(color); // fondo tras las barras en Android 15+
             w.setStatusBarColor(color);
             w.setNavigationBarColor(color);
             View dv = w.getDecorView();
@@ -292,7 +322,71 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> Toast.makeText(MainActivity.this, m, Toast.LENGTH_LONG).show());
     }
 
+    // Desde Android 15 la app dibuja de borde a borde: se deja hueco para barras, muesca y teclado.
+    @SuppressWarnings("deprecation")
+    private void applyInsets() {
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        else return; // versiones anteriores ya respetan las barras
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            android.graphics.Insets i = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+            v.setPadding(i.left, i.top, i.right, i.bottom);
+            return android.view.WindowInsets.CONSUMED;
+        });
+    }
+
+    // ---- Actualizaciones: el servidor indica la versión mínima y la última publicada ----
+    private void checkUpdate() {
+        new Thread(() -> {
+            java.net.HttpURLConnection c = null;
+            try {
+                c = (java.net.HttpURLConnection) new java.net.URL(HOME + "/api/app/version").openConnection();
+                c.setConnectTimeout(5000);
+                c.setReadTimeout(5000);
+                c.setInstanceFollowRedirects(false);
+                if (c.getResponseCode() != 200) return;
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                try (java.io.InputStream in = c.getInputStream()) {
+                    byte[] buf = new byte[512];
+                    for (int n; out.size() < 4096 && (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+                }
+                org.json.JSONObject j = new org.json.JSONObject(out.toString("UTF-8"));
+                boolean required = BuildConfig.VERSION_CODE < j.optInt("minimo", 0);
+                boolean available = BuildConfig.VERSION_CODE < j.optInt("ultima", 0);
+                if (required || (available && !updateOffered)) runOnUiThread(() -> showUpdate(required));
+            } catch (Exception ignored) { // sin conexión: no se molesta
+            } finally {
+                if (c != null) c.disconnect();
+            }
+        }).start();
+    }
+
+    private void showUpdate(boolean required) {
+        if (isFinishing() || isDestroyed() || (updateDialog != null && updateDialog.isShowing())) return;
+        updateOffered = true;
+        android.app.AlertDialog.Builder d = new android.app.AlertDialog.Builder(this)
+                .setTitle(required ? "Actualiza la app" : "Hay una versión nueva")
+                .setMessage(required ? "Para seguir usando el banco necesitas la última versión." : "Actualiza para tener las últimas mejoras.")
+                .setCancelable(!required)
+                .setPositiveButton("Actualizar", (x, w) -> openStore());
+        if (!required) d.setNegativeButton("Ahora no", null);
+        updateDialog = d.show();
+    }
+
+    private void openStore() {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + getPackageName())));
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + getPackageName())));
+            } catch (Exception ignored) {
+                toast("Abre Google Play para actualizar");
+            }
+        }
+    }
+
     @Override
+    @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
@@ -317,6 +411,7 @@ public class MainActivity extends Activity {
         super.onResume();
         web.onResume();
         if (!locked && shouldLock()) lock();
+        checkUpdate();
     }
 
     @Override

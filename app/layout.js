@@ -1,9 +1,11 @@
-import { Sora, Plus_Jakarta_Sans } from 'next/font/google'
+import localFont from 'next/font/local'
 import './globals.css'
 import PwaRegister from './PwaRegister'
+import './ui.css'
 
-const display = Sora({ subsets: ['latin'], variable: '--f-display', display: 'swap', weight: ['500', '600', '700', '800'] })
-const body = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--f-body', display: 'swap', weight: ['400', '500', '600', '700', '800'] })
+// Fuentes incluidas en el proyecto (licencia OFL, ver app/fonts): sin llamadas a terceros ni al compilar ni al usar la app.
+const display = localFont({ src: './fonts/sora-latin-wght-normal.woff2', weight: '100 800', variable: '--f-display', display: 'swap' })
+const body = localFont({ src: './fonts/plus-jakarta-sans-latin-wght-normal.woff2', weight: '200 800', variable: '--f-body', display: 'swap' })
 
 export const metadata = {
   title: 'Banca La Placeta', description: 'Cuentas, tarjetas, recibos y transferencias de La Placeta',
@@ -11,7 +13,10 @@ export const metadata = {
   appleWebApp: { capable: true, title: 'La Placeta', statusBarStyle: 'default' },
   formatDetection: { telephone: false, email: false, address: false }, // que el móvil no convierta IBAN en enlaces
 }
-export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#F6F4FD', colorScheme: 'light' }
+export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#F7F6FB', colorScheme: 'light' }
+
+// La CSP lleva un nonce por petición (middleware.js): las páginas se generan en cada visita.
+export const dynamic = 'force-dynamic'
 
 export default function Layout({ children }) {
   return (

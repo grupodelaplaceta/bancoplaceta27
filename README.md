@@ -36,7 +36,7 @@ Si tu API usa otra palabra para empresa en `tipo`, cámbiala en la expresión `B
 No genera enlaces de cobro para que el pagador meta su DIP: sirve para **integrar la pasarela en tu propia web** con tu marca. La pantalla *Pasarela de pago* (empresas e institucional) tiene:
 
 - **Tu web**: pasos para dejarla lista (marca, dominios, claves, avisos, código, prueba).
-- **Marca**: nombre, **logo** (subida PNG/JPG/WebP/SVG hasta 512 KB, o URL https), color y texto legal, con **vista previa** de la ventana de pago.
+- **Marca**: nombre, **logo** (subida PNG/JPG/WebP hasta 512 KB, o URL https), color y texto legal, con **vista previa** de la ventana de pago.
 - **Dominios**: orígenes autorizados desde los que tu web puede abrir la pasarela (pedir / retirar).
 - **Claves y avisos** (solo institucional): claves de API y webhooks.
 - **Código**: plantillas Node, PHP, cURL, receptor de webhook y HTML listo para copiar (sin claves reales).
@@ -69,6 +69,9 @@ La APK carga esta misma web. El NFC (cobrar, alta de NFC de tarjetas, lectura de
 
 ## Seguridad
 
+- CSP con nonce por petición (`middleware.js`), sin `unsafe-inline` en scripts; COOP, CORP y `no-store` en `/api`.
+- El tipo institucional o empresa sale **solo** del `tipo` que da el banco, nunca del nombre de la cuenta. La cuenta institucional debe ser de la entidad (`ENTIDAD_CIP` y, opcionalmente, `ENTIDAD_IBANS`).
+
 - **La clave `plk_…` y el secreto HMAC solo se usan en el servidor** y solo para `POST /sessions`.
 - Lista blanca de rutas (`lib/routes.js`), cuerpos saneados campo a campo (`lib/body.js`), segmentos de ruta validados, anti-CSRF por origen, límite de peticiones por usuario y CSP.
 - **Idempotencia real**: el navegador genera la `Idempotency-Key` y el proxy la reenvía tal cual; reintentar nunca duplica un pago, una compra o un bono. Tras un rechazo definitivo (4xx) se genera una clave nueva.
@@ -79,7 +82,7 @@ La APK carga esta misma web. El NFC (cobrar, alta de NFC de tarjetas, lectura de
 
 1. **Firma HMAC (confirmada).** Según el SDK oficial del banco (`sdk/placeta-servidor.ts`): se firma `${ts}.${cuerpo}` con HMAC-SHA256 en hex, `ts` = milisegundos, y se envían `x-timestamp`, `x-nonce` (único por petición) y `x-signature`. Ventana de ±5 minutos. Está en `lib/sign.js`. Si tu entidad cambiara el formato, se ajusta solo con variables de entorno (ver `.env.example`).
 2. **De dónde sale el DIP.** Se lee del perfil de PlacetaID (`dip`, `dni`, `nif`, `document`…; otro nombre con `PLACETAID_DIP_FIELD`). **Si no viene, la app se lo pide al usuario** en `/dip` (una sola vez, atado a su PlacetaID).
-   ⚠️ Un DIP escrito a mano no demuestra que sea suyo: sin más, alguien con PlacetaID podría probar el DIP de otra persona. Hay freno (5 intentos/10 min). Activa `VERIFY_HOLDER=1` para exigir además que el titular enmascarado del banco («Ma***») encaje con el nombre de PlacetaID; lo ideal es que PlacetaID devuelva el DIP verificado.
+   Un DIP escrito a mano no demuestra que sea suyo: por defecto se comprueba que el titular enmascarado del banco encaje con el nombre de PlacetaID (hay además un freno de 5 intentos cada 10 minutos). Solo `VERIFY_HOLDER=0` lo desactiva, y no se recomienda.
 
 > Los campos de las respuestas están alineados con la documentación de la API (movimientos con `sentido` debit/credit, previsiones, planes con `capital`, programadas con `destino`/`proxima`, sesiones con `cliente`…). `lib/shape.js` los lee de forma tolerante y muestra el resto en un detalle genérico.
 
@@ -154,7 +157,7 @@ Nivel DEVAI: **2** (asumido; confirmar) · Manual 2.0 · Estado: activo. Normas 
 
 - **Ayuda** (`#/ayuda` en la app y `/ayuda` público): guías paso a paso (contratar cuenta, préstamo, bono RBU, subvención, diseños, NFC, firma, códigos de error…). El contenido está en `lib/help.js`; en móvil sale en «Más → Ayuda».
 - **Solicitar** (`#/solicitar`): un único sitio con los flujos de alta, cada uno con su guía.
-- **Textos legales** (`/legal/<slug>`): términos, privacidad, aviso legal, condiciones de cuentas y tarjetas, cookies. **Son textos modelo: que los revise tu asesor legal** y completa el titular en «Aviso legal».
+- **Textos legales** (`/legal/<slug>`): términos, privacidad, aviso legal, condiciones de cuentas y tarjetas, cookies. Fecha de actualización en `NOTE` (`lib/help.js`). Pendiente: domicilio completo y número de registro del titular en «Aviso legal», y revisión jurídica.
 - **Códigos de error** `PZ-…` (`lib/errors.js`): se muestran en cada error y en los pagos rechazados; la tabla está en Ayuda → «Códigos de error».
 - **Cobrar con NFC** (cuentas de empresa e institucionales): importe → acercar tarjeta → firmar con el círculo → `cargo_crear` (+ `cargo_liquidar` opcional). Usa Web NFC (solo Chrome para Android con HTTPS); si no hay lector se escribe la referencia a mano. Un navegador **no puede leer ni emular una tarjeta EMV**: lee la etiqueta NDEF/serie de una tarjeta que lleve su referencia (formato inferido: texto, `ref:XXX` o URL). Confírmalo con tu entidad.
 - Portada: en PC es una web con acceso a «Banca online»; en móvil (≤900 px) es una pantalla tipo app con promociones, noticias y botón de entrar. Los textos de promos y noticias son de ejemplo: edítalos en `lib/news.js`.
@@ -166,8 +169,12 @@ Logo en `public/logo-banco.png`; cabecera y pie en `app/components/DocParts.js`;
 
 - **PC = web**: barra lateral flotante, portada de Inicio con resumen e información («Bueno saber») y pie de página; antes de entrar, una web pública con producto, seguridad, preguntas frecuentes y acceso.
 - **Móvil = app**: cabecera compacta, barra inferior flotante, hojas que suben desde abajo e instalable como PWA.
-- **Tipografías**: Sora (títulos) y Plus Jakarta Sans (texto), vía `next/font`. Colores en `:root` de `app/globals.css` (lila claro, `--grad` morado).
+- **Tipografías**: Sora (títulos) y Plus Jakarta Sans (texto), incluidas en `app/fonts` (licencia OFL) y cargadas con `next/font/local`. Colores en `:root` de `app/globals.css`; capa de acabado en `app/ui.css`. Logo: `public/logo-mark.png` (`app/components/Brand.js`).
 - **Animaciones** (`app/components/PayStatus.js`): pantalla de carga de marca (`BrandLoader`, también `app/loading.js`) y estados de pago `PayStatus`: procesando, aceptado, rechazado y pendiente. Se usan en las transferencias y en la vista previa de la ventana de pago (pestaña Marca, con botones para probar cada estado). Respetan «reducir movimiento».
+
+## Diseños de tarjeta
+
+`GET /me/accounts/{iban}/cards` no indica qué diseño lleva cada tarjeta. La app usa, por este orden: el campo `diseno` si el banco lo añade, lo aplicado desde ese navegador y el contador `tarjetas_con_diseno` cuando no hay ambigüedad. Para que se vea igual en todos los dispositivos, el banco debe devolver `diseno` en cada tarjeta.
 
 ## Avisos
 

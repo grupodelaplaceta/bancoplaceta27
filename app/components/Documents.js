@@ -39,7 +39,7 @@ function Statements() {
         {last12().map((m) => (
           <li key={m.key}><button className="row" onClick={() => get(m)} disabled={!!busy}>
             <span className="dot in"><Icon n="doc" size={18} /></span>
-            <span className="row-m"><b style={{ textTransform: 'capitalize' }}>{m.label}</b><small>{fmtDate(m.from)} – {fmtDate(m.to)}</small></span>
+            <span className="row-m"><b className="mes">{m.label}</b><small>{fmtDate(m.from)} – {fmtDate(m.to)}</small></span>
             {busy === m.key ? <Spinner /> : <span className="chipbtn">Abrir</span>}
           </button></li>
         ))}

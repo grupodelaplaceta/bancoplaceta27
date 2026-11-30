@@ -2,12 +2,16 @@ import { NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { appBase } from '../../../../lib/session'
 import { startSession } from '../../../../lib/login'
+import { hit } from '../../../../lib/ratelimit'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req) {
   const base = appBase(req)
   const fail = (m) => NextResponse.redirect(base + '/?error=' + encodeURIComponent(m))
+
+  const ip = String(req.headers.get('x-forwarded-for') || 'local').split(',')[0].trim()
+  if (!hit('login:' + ip, 60, 60_000).ok) return fail('Demasiados intentos de acceso. Espera un minuto.')
 
   // Acceso de pruebas (solo local, nunca en producción): DEV_LOGIN=1 npm run dev
   if (process.env.DEV_LOGIN === '1' && process.env.NODE_ENV !== 'production') {

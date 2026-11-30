@@ -1,3 +1,4 @@
+import { Mark } from './Brand'
 // Portada para móvil (≤900px): parece una app, no una web adaptada. Promos y noticias junto al botón de iniciar sesión.
 // Solo se ve en pantallas pequeñas (CSS). Textos en lib/news.js.
 import { PROMOS, NEWS } from '../../lib/news'
@@ -9,7 +10,7 @@ const ARROW = 'M5 12h14M13 6l6 6-6 6'
 export default function AppHome({ go, err }) {
   return (
     <div className="app-home">
-      <header className="ah-top"><span className="logo sm">P</span><b>La Placeta</b><a className="ah-ico" href="/ayuda" aria-label="Ayuda">{I(HELP)}</a></header>
+      <header className="ah-top"><Mark size={38} /><b>La Placeta</b><a className="ah-ico" href="/ayuda" aria-label="Ayuda">{I(HELP)}</a></header>
       <main className="ah-main">
         <section className="ah-hero" aria-label="Acceso">
           <p>Banca La Placeta</p>
@@ -20,7 +21,6 @@ export default function AppHome({ go, err }) {
             <circle className="ah-dot" cx="318" cy="8" r="5" />
           </svg>
           {err && <div className="err" role="alert">{err}</div>}
-          <a className="btn big ah-login" href="/api/auth/login">{go}{I(ARROW, 20)}</a>
         </section>
 
         <section aria-label="Promociones">

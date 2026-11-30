@@ -2,32 +2,56 @@ plugins {
     id 'com.android.application'
 }
 
+def load = { file -> def p = new Properties(); if (file.exists()) file.withInputStream { p.load(it) }; p }
+def version = load(rootProject.file('version.properties'))
+def keys = load(rootProject.file('keystore.properties'))      // NUNCA se sube al repositorio
+def secret = { prop, env -> keys.getProperty(prop) ?: System.getenv(env) }
+def storePath = secret('storeFile', 'ANDROID_KEYSTORE_FILE')
+
 android {
     namespace 'es.laplaceta.banco'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
-        applicationId 'es.laplaceta.banco'
+        applicationId 'org.laplaceta.banco'       // el de la app ya publicada en Google Play: no cambiar
         minSdk 24
-        targetSdk 34
-        versionCode 4
-        versionName '1.3'
-        // URL de tu backend desplegado en Vercel (APP_URL). Cámbiala aquí si usas otro dominio.
-        buildConfigField 'String', 'APP_URL', '"https://bancoplaceta27.vercel.app"'
-        // Dominio de PlacetaID (el login se abre dentro de la app).
-        buildConfigField 'String', 'LOGIN_HOST', '"placetaid-web-plan2027.vercel.app"'
+        targetSdk 36
+        versionCode version.getProperty('VERSION_CODE').toInteger()
+        versionName version.getProperty('VERSION_NAME')
+        // Dominios: se pueden cambiar con -PAPP_URL=https://... -PLOGIN_HOST=...
+        buildConfigField 'String', 'APP_URL', "\"${project.findProperty('APP_URL') ?: 'https://bancoplaceta27.vercel.app'}\""
+        buildConfigField 'String', 'LOGIN_HOST', "\"${project.findProperty('LOGIN_HOST') ?: 'placetaid-web-plan2027.vercel.app'}\""
     }
 
     buildFeatures { buildConfig true }
 
+    signingConfigs {
+        if (storePath) {
+            release {
+                storeFile rootProject.file(storePath)
+                storePassword secret('storePassword', 'ANDROID_KEYSTORE_PASSWORD')
+                keyAlias secret('keyAlias', 'ANDROID_KEY_ALIAS')
+                keyPassword secret('keyPassword', 'ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            if (storePath) signingConfig signingConfigs.release
         }
     }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Evita publicar por error un archivo sin firmar.
+tasks.configureEach { t ->
+    if (t.name in ['assembleRelease', 'bundleRelease']) t.doFirst {
+        if (!storePath && !project.hasProperty('android.injected.signing.store.file')) throw new GradleException('Falta la firma: crea android/keystore.properties (ver android/LEEME.md).')
     }
 }

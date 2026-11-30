@@ -5,7 +5,7 @@ Nombre: Banca La Placeta - Finalidad: banca online (web y app instalable) sobre 
 Nivel DEVAI: 2 (asumido, pendiente de confirmar por el responsable) - Estado: activo
 
 ## Stack
-Next.js 14.2 (App Router), React 18.3, JavaScript, Node >= 18.18. Sin base de datos: sesion en cookie cifrada (AES-256-GCM). Despliegue en Vercel.
+Next.js 15.5 (App Router), React 19.2, JavaScript, Node >= 20. Sin base de datos: sesion en cookie cifrada (AES-256-GCM). Despliegue en Vercel.
 
 ## Estructura
 app/ (paginas, componentes y rutas /api), lib/ (sesion, validacion, operaciones de entidad, ayuda, errores), scripts/ (API simulada y smoke), docs/ (auditorias, notas de version).

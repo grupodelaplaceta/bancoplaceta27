@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="navy">#0B2E59</color>
-    <color name="bg">#FFFFFF</color>
+    <color name="brand">#4B0096</color>
+    <color name="bg">#F7F6FB</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>

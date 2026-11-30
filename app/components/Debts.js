@@ -7,6 +7,7 @@ import { useApp, Badge, Skel, ErrorBox, Empty, Icon, Modal, Spinner, KV } from '
 import Consent from './Consent'
 
 const paid = (d) => /pagad|paid|saldad|liquidad/i.test(String(pick(d, ['estado', 'status'], '')))
+const total_ = (d) => Number(pick(d, ['pagado', 'principal', 'importe'], 0)) || 0
 const owed = (d) => Number(pick(d, ['pendiente', 'importe_pendiente', 'saldo', 'importe', 'amount'], 0)) || 0
 const dueOf = (d) => pick(d, ['vencimiento', 'vence', 'fecha_vencimiento', 'due'], '')
 /** Una reclamación se puede abrir sobre una deuda pagada, hasta 60 días desde su vencimiento. */
@@ -56,15 +57,16 @@ export default function Debts() {
 }
 
 function PayModal({ debt: d, onClose }) {
-  const { accounts, iban, bumpAll, toast } = useApp()
-  const [from, setFrom] = useState(iban || accounts[0]?.iban), [partial, setPartial] = useState(false), [amount, setAmount] = useState('')
+  const { accounts, bumpAll, toast } = useApp()
+  const from = pick(d, ['cuenta', 'cuenta_iban'], '')
+  const [partial, setPartial] = useState(false), [amount, setAmount] = useState('')
   const [busy, setBusy] = useState(false), [err, setErr] = useState(null)
   const key = useRef({ sig: '', k: '' })
   const a = accounts.find((x) => x.iban === from), due = owed(d), n = partial ? parseAmount(amount) : due
-  const bad = !from ? 'Elige una cuenta.' : partial && !(n > 0 && n <= due) ? `Indica un importe entre 0,01 y ${eur(due)}.` : a && n > a.available ? 'Saldo insuficiente en esa cuenta.' : ''
+  const bad = partial && !(n > 0 && n <= due) ? `Indica un importe entre 0,01 y ${eur(due)}.` : a && n > a.available ? 'Saldo insuficiente en esa cuenta.' : ''
   const go = async () => {
     setBusy(true); setErr(null)
-    const body = { desde_iban: from, ...(partial && { importe: n }) }, sig = JSON.stringify(body)
+    const body = { importe: n }, sig = JSON.stringify(body)
     if (key.current.sig !== sig) key.current = { sig, k: newKey80() } // mismo pago → misma clave → no se suma dos veces
     try { await api('deudas/' + encodeURIComponent(d.id) + '/pagar', { method: 'POST', body, idem: key.current.k }); toast('Pago realizado'); bumpAll(); onClose() }
     catch (e) { if (e.definitive) key.current = { sig: '', k: '' }; setErr(e); setBusy(false) }
@@ -72,7 +74,7 @@ function PayModal({ debt: d, onClose }) {
   return (
     <Modal title="Pagar una deuda" onClose={onClose}>
       <KV rows={[['Deuda', pick(d, ['concepto', 'descripcion', 'nombre'], 'Deuda')], ['Pendiente', eur(due)]]} />
-      <label>Pagar con<select value={from} onChange={(e) => setFrom(e.target.value)}>{accounts.map((x) => <option key={x.iban} value={x.iban}>{x.name} · {x.iban} · {eur(x.available)}</option>)}</select></label>
+      {from && <KV rows={[['Se cobra de', a ? a.name + ' · ' + from : from]]} />}
       <div className="seg" role="tablist" aria-label="Importe"><button type="button" role="tab" aria-selected={!partial} className={!partial ? 'on' : ''} onClick={() => setPartial(false)}>Total</button><button type="button" role="tab" aria-selected={partial} className={partial ? 'on' : ''} onClick={() => setPartial(true)}>Parcial</button></div>
       {partial && <label>Importe (Pz)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" autoFocus /></label>}
       {bad && (partial ? amount : true) && <p className="hint">{bad}</p>}
@@ -85,24 +87,25 @@ function PayModal({ debt: d, onClose }) {
 
 function DisputeModal({ debt: d, onClose }) {
   const { bumpAll, toast, name, info } = useApp()
-  const [motivo, setMotivo] = useState(''), [step, setStep] = useState('form'), [busy, setBusy] = useState(false), [err, setErr] = useState(null)
+  const [monto, setMonto] = useState(() => String(total_(d) || '').replace('.', ',')), [motivo, setMotivo] = useState(''), [step, setStep] = useState('form'), [busy, setBusy] = useState(false), [err, setErr] = useState(null)
   const send = async (proof) => {
     setBusy(true); setErr(null)
-    try { await api('deudas/' + encodeURIComponent(d.id) + '/disputa', { method: 'POST', body: { motivo: motivo.trim() } }); proof.save(); toast('Reclamación enviada'); bumpAll(); onClose() }
+    try { await api('deudas/' + encodeURIComponent(d.id) + '/disputa', { method: 'POST', body: { motivo: motivo.trim(), monto: parseAmount(monto) } }); proof.save(); toast('Reclamación enviada'); bumpAll(); onClose() }
     catch (e) { setErr(e); setBusy(false) }
   }
   return (
     <Modal title="Reclamar sobre una deuda pagada" onClose={onClose} wide>
       {step === 'form' ? (
-        <form onSubmit={(e) => { e.preventDefault(); if (motivo.trim().length >= 10) setStep('sign') }}>
+        <form onSubmit={(e) => { e.preventDefault(); if (motivo.trim().length >= 10 && parseAmount(monto) > 0) setStep('sign') }}>
           <p className="muted">Tienes 60 días desde el vencimiento. La reclamación la resuelve el banco acreedor.</p>
-          <KV rows={[['Deuda', pick(d, ['concepto', 'descripcion', 'nombre'], 'Deuda')], ['Importe', eur(owed(d))]]} />
+          <KV rows={[['Deuda', pick(d, ['concepto', 'descripcion', 'nombre'], 'Deuda')]]} />
+          <label>Importe que reclamas (Pz)<input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="0,00" /></label>
           <label>¿Qué ha pasado?<textarea rows={4} value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={500} placeholder="Describe el problema con detalle (mínimo 10 caracteres)" autoFocus /></label>
-          <div className="sheet-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={motivo.trim().length < 10}>Continuar</button></div>
+          <div className="sheet-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={motivo.trim().length < 10 || !(parseAmount(monto) > 0)}>Continuar</button></div>
         </form>
       ) : (
         <Consent busy={busy} error={err} cta="Firmar y enviar" onBack={() => setStep('form')} onAccept={send}
-          contract={buildAuth({ kind: 'disputa', bank: info?.banco, client: name, rows: [['Deuda', pick(d, ['concepto', 'descripcion', 'nombre'], 'Deuda')], ['Importe', eur(owed(d))], ['Motivo', motivo.trim()]] })} />
+          contract={buildAuth({ kind: 'disputa', bank: info?.banco, client: name, rows: [['Deuda', pick(d, ['concepto', 'descripcion', 'nombre'], 'Deuda')], ['Importe reclamado', eur(parseAmount(monto))], ['Motivo', motivo.trim()]] })} />
       )}
     </Modal>
   )
@@ -120,7 +123,7 @@ function Disputes() {
       <ul className="rows">
         {items.map((x, i) => (
           <li key={x.id || i}><div className="row static"><span className="dot in"><Icon n="scale" size={18} /></span>
-            <span className="row-m"><b>{pick(x, ['concepto', 'deuda', 'motivo'], 'Reclamación')}</b><small>{[x.creada && fmtDate(x.creada), pick(x, ['resolucion', 'decision'], '')].filter(Boolean).join(' · ') || ' '}</small></span>
+            <span className="row-m"><b>{pick(x, ['motivo', 'concepto'], 'Reclamación')}</b><small>{[x.creada && fmtDate(x.creada), pick(x, ['resolucion', 'decision'], '')].filter(Boolean).join(' · ') || ' '}</small></span>
             <Badge s={pick(x, ['estado', 'status'])} /></div></li>
         ))}
       </ul>

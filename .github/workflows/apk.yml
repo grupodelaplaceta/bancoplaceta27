@@ -1,9 +1,12 @@
-name: Compilar APK
+name: Compilar APK de pruebas
 
 on:
   push:
     paths: ['android/**', '.github/workflows/apk.yml']
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   apk:
@@ -11,15 +14,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+        with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-      - name: Compilar
-        run: gradle -p android assembleDebug --no-daemon
+        with: { gradle-version: '8.13' }
+      - run: gradle -p android assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: BancoLaPlaceta-apk
+          name: BancoLaPlaceta-pruebas
           path: android/app/build/outputs/apk/debug/app-debug.apk

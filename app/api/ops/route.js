@@ -5,6 +5,7 @@ import { OPS, catalogoPublico, construir, kindsOf, GRUPOS_EMPRESA } from '../../
 import { contexto } from '../../../lib/titular'
 import { OPS_LABEL } from '../../../lib/kinds'
 import { isIdemKey } from '../../../lib/validate'
+import { list } from '../../../lib/shape'
 import { hit } from '../../../lib/ratelimit'
 
 export const dynamic = 'force-dynamic'
@@ -49,8 +50,22 @@ export async function POST(req) {
   const built = construir(b.op, b.valores, { cip: c.kind !== 'institucional' && GRUPOS_EMPRESA.includes(OPS[b.op]?.g) ? (c.cip || '') : (process.env.ENTIDAD_CIP || ''), actor: String(s.dip || ''), iban: c.iban, kind: c.kind })
   if (built.error) return bad(400, built.error) // validación nuestra: 400; un 422 es siempre del banco
 
+  // Una empresa solo puede ver o cambiar el NFC de tarjetas de su cuenta activa (la entidad, de cualquiera).
+  if (c.kind !== 'institucional' && (b.op === 'nfc_ver' || b.op === 'nfc_fijar')) {
+    const t = await upstream(`me/accounts/${encodeURIComponent(c.iban)}/cards`, { token: s.tok })
+    if (t.status >= 300) return bad(502, 'No se han podido comprobar las tarjetas de la cuenta.')
+    const ref = String(b.valores?.ref ?? '').trim()
+    if (!list(t.json, 'tarjetas').some((x) => String(x.ref) === ref)) return bad(403, 'Esa tarjeta no es de la cuenta activa.')
+  }
+
   const search = Object.keys(built.query).length ? '?' + new URLSearchParams(Object.entries(built.query).map(([k, v]) => [k, String(v)])) : ''
-  const r = await upstream(built.path, { method: op.m, body: built.body ?? undefined, idem, search, signed: true })
+    const extra = { ...built.headers }
+  if (op.dom) {
+    if (!process.env.JUSTICIA_DOMINIO) return bad(400, 'Falta configurar JUSTICIA_DOMINIO en el servidor.')
+    extra['x-dominio'] = process.env.JUSTICIA_DOMINIO
+  }
+  // La ventana de pago es pública (se identifica por su token): no se envía la clave del servidor.
+  const r = await upstream(built.path, { method: op.m, body: built.body ?? undefined, idem, search, extra, signed: !op.public })
   if (r.status === 401) return bad(502, 'El banco no ha aceptado la clave o la firma del servidor.')
   if (r.status >= 300) return bad(r.status === 429 ? 429 : r.status, 'El banco responde ' + r.status + ': ' + errMsg(r.json, 'no ha podido completar la operación.'))
   return J(r.status, r.json ?? {})

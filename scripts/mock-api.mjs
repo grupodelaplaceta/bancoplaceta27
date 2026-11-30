@@ -23,10 +23,10 @@ for (let i = 0; i < 120; i++) {
   tx['PZ-0001-0001'].push({ id: 't' + String(i).padStart(4, '0'), concepto: memos[i % memos.length], importe: amt, direccion: out ? 'salida' : 'entrada', fecha: iso(now - i * 0.7 * day - Math.random() * day / 3), estado: 'completed', referencia: 'TR-' + (1000 + i) })
 }
 tx['PZ-0001-0002'].push({ id: 'j1', concepto: 'Paga semanal', importe: 10, direccion: 'entrada', fecha: iso(now - 2 * day), estado: 'completed' })
-const cards = { 'PZ-0001-0001': [{ ref: 'TRJ-0001-000123', tipo: 'digital', ultimos4: '4821', estado: 'active', diseno: null }, { ref: 'TRJ-0001-000124', tipo: 'física', ultimos4: '1190', estado: 'suspended', diseno: null }], 'PZ-0001-0002': [], 'PZ-0001-0004': [], 'PZ-0001-0005': [], 'PZ-0001-0006': [], 'PZ-0001-0007': [] }
+const cards = { 'PZ-0001-0001': [{ ref: 'TRJ-0001-000123', tipo: 'digital', ultimos4: '4821', estado: 'active', caduca: '2029-11-30', limite: null }, { ref: 'TRJ-0001-000124', tipo: 'física', ultimos4: '1190', estado: 'suspended', caduca: '2029-11-30', limite: null }], 'PZ-0001-0002': [], 'PZ-0001-0004': [], 'PZ-0001-0005': [], 'PZ-0001-0006': [], 'PZ-0001-0007': [] }
 const receipts = { 'PZ-0001-0001': [{ ref: 'REC-2026-0042', numero: 'REC-2026-0042', fecha: iso(now - 3 * day), importe: 12.5, concepto: 'Cuota de servicio', estado: 'issued' }], 'PZ-0001-0002': [], 'PZ-0001-0004': [], 'PZ-0001-0005': [], 'PZ-0001-0006': [], 'PZ-0001-0007': [] }
 const designs = [
-  { codigo: 'DIS-00001', nombre: 'Aurora', nivel: 'premium', rareza: 'epica', precio: 12.5, licencia: 2, descripcion: 'Diseño con aurora boreal animada', imagen_url: null, stock_disponible: 48 },
+  { codigo: 'DIS-00001', nombre: 'Aurora', nivel: 'premium', rareza: 'epica', precio: 12.5, licencia: 2, descripcion: 'Diseño con aurora boreal animada', imagen_url: process.env.MOCK_DESIGN_URL || null, stock_disponible: 48 },
   { codigo: 'DIS-00002', nombre: 'Minimal', nivel: 'basico', rareza: 'comun', precio: 2, licencia: 1, descripcion: 'Líneas limpias', imagen_url: null, stock_disponible: 0 },
 ]
 const bought = []
@@ -47,7 +47,7 @@ const deudas = [
 const disputas = []
 const sessions = new Map()   // token → { dip, exp, perms }
 const idem = new Map()
-let seq = 4
+let seq = 7
 const checkouts = {}
 const origins = [{ origin: 'https://app.tubanco.es', estado: 'aprobado', entorno: 'produccion' }, { origin: 'https://pendiente.example', estado: 'pendiente', entorno: 'pruebas' }]
 const products = [{ codigo: 'TAR-DEB', nombre: 'Tarjeta de débito', descripcion: 'Paga en comercios y por NFC.', cuota_mensual: 0, tipo: 'tarjeta' }, { codigo: 'TAR-PRE', nombre: 'Tarjeta prepago', descripcion: 'Recargable, sin riesgo.', cuota_mensual: 1, tipo: 'tarjeta' }, { codigo: 'CTA-AHO', nombre: 'Cuenta Ahorro Plus', descripcion: 'Remunera tu ahorro.', cuota_mensual: 0, interes: 2.5, saldo_minimo: 100 }, { codigo: 'CTA-EMP', nombre: 'Cuenta Empresa', descripcion: 'Para negocios, con pasarela de cobro.', cuota_mensual: 5 }]
@@ -88,12 +88,12 @@ http.createServer(async (req, res) => {
   // Datos de ejemplo para probar las pantallas de organigrama, presupuestos y subida de logo.
   if (req.method === 'GET' && p === 'bk/organigrama') { if (!signedOk()) return; return send(res, 200, ORG) }
   if (req.method === 'GET' && p === 'bk/presupuestos') { if (!signedOk()) return; const un = u.searchParams.get('unidad'); return send(res, 200, { unidad: un, ejercicio: Number(u.searchParams.get('ejercicio')) || 2026, presupuesto: 120000, comprometido: 30000, pagado: 45000, disponible: 45000, meses: Array.from({ length: 12 }, (_, i) => ({ mes: i + 1, presupuesto: 10000, pagado: i < 4 ? 11250 : 0 })) }) }
-  if (req.method === 'POST' && /^bk\/(branding|comercio)\/logo$/.test(p)) { if (!signedOk()) return; return send(res, 201, { ok: true, bytes: rawBuf.length, tipo: req.headers['content-type'].split(';')[0], tiene_logo: raw.includes('name="logo"') }) }
+  if (req.method === 'POST' && /^bk\/(branding|comercio)\/logo$/.test(p)) { if (!signedOk()) return; return send(res, 201, { ok: true, bytes: rawBuf.length, tipo: req.headers['content-type'].split(';')[0], tiene_logo: /"imagen":"data:image\//.test(raw) }) }
   if (req.method === 'POST' && p === 'bk/gastos') { if (!signedOk()) return; let b = {}; try { b = JSON.parse(raw) } catch {} return send(res, 201, { id: 'G-' + (++gastoSeq), estado: 'propuesto', ...b }) }
-  if (req.method === 'POST' && p === 'bk/tarjetas/cargos') { if (!signedOk()) return; let b = {}; try { b = JSON.parse(raw) } catch {} if (/NOFONDOS/i.test(b.card_ref || '')) return send(res, 422, { error: 'Saldo insuficiente en la tarjeta' }); const id = 'CG-' + (++cargoSeq); cargos[id] = { id, estado: 'autorizado', ...b }; return send(res, 201, { id, estado: 'autorizado', importe: b.importe }) }
+  if (req.method === 'POST' && p === 'bk/tarjetas/cargos') { if (!signedOk()) return; let b = {}; try { b = JSON.parse(raw) } catch {} if (/NOFONDOS/i.test(b.card_ref || '')) return send(res, 422, { error: 'Saldo insuficiente en la tarjeta' }); const id = 'CG-' + (++cargoSeq); cargos[id] = { id, estado: 'autorizado', ...b }; return send(res, 201, { id, estado: 'autorizado', importe: b.importe, cuerpo: b }) }
   { const m = /^bk\/tarjetas\/cargos\/([\w-]+)\/(liquidar|liberar)$/.exec(p); if (req.method === 'POST' && m) { if (!signedOk()) return; const c = cargos[m[1]]; if (!c) return send(res, 404, { error: 'Cargo no encontrado' }); c.estado = m[2] === 'liquidar' ? 'liquidado' : 'liberado'; return send(res, 200, c) } }
   // Rutas de entidad (bk/*) aún sin simular: exigen clave y firma y devuelven lo que llegó (para probar la app).
-  if ((p.startsWith('bk/') && !p.startsWith('bk/checkouts') && p !== 'bk/origenes') || /^(accounts|transfers|designs)(\/|$)/.test(p)) {
+  if ((p.startsWith('bk/') && !p.startsWith('bk/checkouts') && p !== 'bk/origenes') || /^(accounts|transfers|designs|justicia)(\/|$)/.test(p)) {
     if (!signedOk()) return
     let cuerpo = null; try { cuerpo = raw ? JSON.parse(raw) : null } catch {}
     return send(res, 200, { simulado: true, metodo: req.method, ruta: p, query: Object.fromEntries(u.searchParams), cuerpo })
@@ -147,7 +147,7 @@ http.createServer(async (req, res) => {
   if (p === 'me/accounts' && req.method === 'GET') return send(res, 200, { cuentas: Object.values(accounts).map(view) })
   if (p === 'me/accounts' && req.method === 'POST') {
     if (!need('me:contratar')) return
-    if (Object.values(accounts).filter((a) => a.tipo === 'personal').length >= 3) return done(422, { error: { message: 'Máximo 3 cuentas por entidad' } })
+    if (Object.values(accounts).filter((a) => a.tipo === 'personal').length >= 4) return done(422, { error: { message: 'Máximo 3 cuentas por entidad' } })
     const iban = 'PZ-0001-' + String(++seq).padStart(4, '0')
     accounts[iban] = { iban, nombre: body.nombre, tipo: 'personal', rol: 'holder', saldo: 0, reservado: 0, limite_diario: 1000, descubierto: false }; tx[iban] = []; cards[iban] = []; receipts[iban] = []
     return done(201, { cuenta: iban })
@@ -169,7 +169,7 @@ http.createServer(async (req, res) => {
       return send(res, 200, { saldo_inicial: round(a.saldo - net), movimientos: rows, saldo_final: a.saldo })
     }
     if (m[2] === 'receipts') return send(res, 200, { recibos: receipts[a.iban] })
-    if (m[2] === 'cards') return send(res, 200, { tarjetas: cards[a.iban] })
+    if (m[2] === 'cards') return send(res, 200, { tarjetas: cards[a.iban].map(({ diseno, ...c }) => c) })
   }
   if ((m = p.match(/^me\/receipts\/([^/]+)\/certificate$/))) return send(res, 200, { norma: 'IVA', base: 10.33, importe: 2.17, hash: crypto.createHash('sha1').update(m[1]).digest('hex') })
   if (p === 'me/lookup') { const i = (u.searchParams.get('iban') || '').toUpperCase(); return send(res, 200, accounts[i] ? { existe: true, entidad: '0001', titular: 'Cl***' } : others[i] ? { existe: true, entidad: i.split('-')[1], titular: others[i].slice(0, 2) + '***' } : { existe: false }) }
@@ -227,7 +227,7 @@ http.createServer(async (req, res) => {
     if (!need('me:transfer')) return
     if (!/^[A-Za-z0-9_-]{8,80}$/.test(ik || '')) return E(res, 400, 'Idempotency-Key de 8 a 80 caracteres')
     const d = deudas.find((x) => x.id === m[1]); if (!d || d.estado === 'pagada') return done(422, { error: { message: 'Deuda no pagable' } })
-    const acc = accounts[body.desde_iban]; if (!acc) return done(404, { error: { message: 'Cuenta no encontrada' } })
+    const acc = accounts[d.cuenta || 'PZ-0001-0001']; if (!acc) return done(404, { error: { message: 'Cuenta no encontrada' } })
     const imp = body.importe ?? d.pendiente; if (imp > d.pendiente) return done(422, { error: { message: 'Importe superior a lo pendiente' } }); if (imp > acc.saldo) return done(422, { error: { message: 'Saldo insuficiente' } })
     acc.saldo = round(acc.saldo - imp); d.pendiente = round(d.pendiente - imp); if (d.pendiente <= 0) d.estado = 'pagada'
     return done(201, { transaccion: crypto.randomUUID(), pendiente: d.pendiente })
@@ -245,7 +245,7 @@ http.createServer(async (req, res) => {
   if (p === 'me/requests' && req.method === 'POST') { if (!need('me:contratar')) return; const id = crypto.randomUUID(); requests.push({ id, ...body, estado: 'pendiente', creado: iso(Date.now()) }); return done(201, { solicitud: id }) }
 
   if (p === 'me/designs' && req.method === 'GET') return send(res, 200, { disenos: designs.map((d) => ({ ...d, ya_adquirido: bought.some((b) => b.codigo === d.codigo) })) })
-  if (p === 'me/designs/comprados') return send(res, 200, { disenos: bought })
+  if (p === 'me/designs/comprados') return send(res, 200, { disenos: bought.map((b) => ({ ...b, tarjetas_con_diseno: (cards[b.cuenta_iban] || []).filter((c) => c.diseno === b.codigo).length })) })
   if ((m = p.match(/^me\/designs\/([^/]+)\/buy$/)) && req.method === 'POST') {
     if (!need('me:transfer')) return
     const d = designs.find((x) => x.codigo === m[1]), a = accounts[body.iban]

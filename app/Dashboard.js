@@ -1,4 +1,5 @@
 'use client'
+import { Brand, Mark } from './components/Brand'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, store } from '../lib/client'
 import { account, tone, list } from '../lib/shape'
@@ -138,7 +139,7 @@ export default function Dashboard({ name }) {
       <div className="shell" data-hide={hide ? '1' : '0'} data-view={Vk}>
         {(pull > 0 || pulling) && <div className="ptr" style={{ transform: `translate(-50%, ${pulling ? 14 : pull - 44}px)`, opacity: pulling ? 1 : Math.min(1, pull / 60) }} aria-hidden="true"><span className={pulling ? 'spin' : ''} style={pulling ? undefined : { display: 'inline-block', transform: `rotate(${pull * 4}deg)` }}><Icon n="refresh" size={20} /></span></div>}
         <aside className="rail">
-          <div className="brand"><span className="logo sm">P</span>La Placeta</div>
+          <Brand />
           <nav aria-label="Principal">
             {nav.map(([k, v]) => <button key={k} className={'nav' + (view === k ? ' on' : '')} aria-current={view === k ? 'page' : undefined} onClick={() => go(k)}><Icon n={v.icon} size={20} />{lab(k)}{k === 'notifications' && unread > 0 && <span className="nav-n">{unread}</span>}</button>)}
           </nav>
@@ -150,7 +151,7 @@ export default function Dashboard({ name }) {
 
         <div className="main">
           <header className="topbar">
-            <h1>{lab(Vk)}</h1>
+            <Mark size={34} className="top-mark" /><h1>{lab(Vk)}</h1>
             <div className="top-a">
               {!!accounts.length && (
                 <label className={'switch tone-' + tone(cur)}>
@@ -181,7 +182,7 @@ export default function Dashboard({ name }) {
             {needsAccount ? <Onboarding /> : <V.C key={view} />}
           </main>
           <footer className="foot">
-            <div><div className="brand" style={{ padding: 0 }}><span className="logo sm">P</span>La Placeta</div><p>Tu banca de siempre, con la calma de hoy. Cuentas, tarjetas, transferencias y pagos en un único sitio.</p></div>
+            <div><Brand /><p>Tu banca de siempre, con la calma de hoy. Cuentas, tarjetas, transferencias y pagos en un único sitio.</p></div>
             <div><h4>Tu banca</h4><a href="#/transferencias">Transferencias</a><a href="#/tarjetas">Tarjetas</a><a href="#/documentos">Documentos</a><a href="#/productos">Productos</a></div>
             <div><h4>Seguridad</h4><p>Conexión cifrada</p><p>Operaciones sin duplicados</p><a href="#/seguridad">Revisar mi seguridad</a></div>
             <div><h4>Ayuda</h4><a href="#/ayuda">Centro de ayuda</a><a href="/legal/terminos">Términos y condiciones</a><a href="/legal/privacidad">Privacidad</a></div>

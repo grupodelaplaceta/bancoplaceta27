@@ -1,4 +1,5 @@
 'use client'
+import { Mark } from './Brand'
 import { useEffect, useRef, useState } from 'react'
 import { play } from '../../lib/sound'
 import { errInfo } from '../../lib/errors'
@@ -9,7 +10,7 @@ export function BrandLoader({ label = 'Cargando', full = false }) {
     <div className={'bl' + (full ? ' full' : '')} role="status" aria-live="polite">
       <div className="bl-orb" aria-hidden="true">
         <span className="bl-ring" /><span className="bl-ring r2" />
-        <span className="bl-logo">P</span>
+        <span className="bl-logo"><Mark size={64} /></span>
         <i className="bl-dot d1" /><i className="bl-dot d2" /><i className="bl-dot d3" />
       </div>
       <p className="bl-t">{label}<span className="bl-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>

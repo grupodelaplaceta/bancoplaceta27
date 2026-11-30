@@ -20,7 +20,7 @@ async function handle(req, { params }) {
   if (method !== 'GET' && !sameOrigin(req)) return bad(403, 'Origen no permitido.')
 
   // 1) Ruta: solo segmentos seguros y solo endpoints de la lista blanca.
-  const segs = (params.path || []).map((x) => { try { return decodeURIComponent(x) } catch { return '' } })
+  const segs = ((await params).path || []).map((x) => { try { return decodeURIComponent(x) } catch { return '' } })
   if (!segs.length || !segs.every(isSegment)) return bad(404, 'Ruta no encontrada.')
   if (segs[0] === 'accounts' && segs[1]) segs[1] = segs[1].toUpperCase()
   const path = segs.join('/')
