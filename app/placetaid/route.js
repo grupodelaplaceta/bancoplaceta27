@@ -40,15 +40,17 @@ export async function GET(req) {
     d = await res.json()
   } catch { return fail('No se ha podido contactar con PlacetaID.') }
 
-  const u = d.user || d.profile || d
-  const name = u.name || [u.first_name, u.last_name].filter(Boolean).join(' ') || u.display_name || 'Cliente'
+  // Formato actual: { login_correct, claims, identity_proof, identity_proof_expires_at }. La identidad va en `claims`.
+  if (d.login_correct !== undefined && d.login_correct !== true) return fail('PlacetaID no ha podido validar el acceso.')
+  const u = d.claims || d.user || d.profile || d
+  const name = u.name || u.nombre || [u.first_name || u.given_name, u.last_name || u.family_name].filter(Boolean).join(' ') || u.display_name || 'Cliente'
   // Sin identificador estable no se sigue: usar el nombre mezclaría a personas que se llaman igual.
   const verified = dipOf(u) || dipOf(d)
   // El DIP que entrega el propio PlacetaID también identifica de forma estable a la persona; el nombre nunca.
   const uid = idOf(u) || idOf(d) || (verified && 'dip:' + verified)
   if (!uid) {
     // Solo nombres de campos, nunca valores: sirve para saber cómo llama PlacetaID al identificador.
-    console.error('[placetaid] respuesta sin identificador. Campos:', Object.keys(d || {}).join(','), '| perfil:', Object.keys(u || {}).join(','))
+    console.error('[placetaid] respuesta sin identificador. Campos:', Object.keys(d || {}).join(','), '| datos:', Object.keys(u || {}).join(','))
     return fail('PlacetaID no ha devuelto un identificador de usuario.')
   }
   const dip = verified || readDip((n) => req.cookies.get(n)?.value, String(uid))

@@ -3,6 +3,7 @@ Formato Keep a Changelog; versionado semantico.
 
 ## [Sin publicar]
 ### Corregido
+- Acceso: se leen los datos de identidad de `claims` (formato actual de PlacetaID) y se exige `login_correct`.
 - Acceso: si PlacetaID no envía identificador propio, se usa el DIP que él mismo entrega. Se registran solo los nombres de campos cuando falta.
 ### Textos legales
 - Redactados según el servicio real: Pz virtual sin valor económico, edad mínima 16, contacto junta@laplaceta.org. Pendientes: domicilio completo, número de registro y revisión jurídica.
