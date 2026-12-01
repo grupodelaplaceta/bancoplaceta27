@@ -1,6 +1,9 @@
 # Changelog
 Formato Keep a Changelog; versionado semantico.
 
+## «Por tu cargo» rediseñado
+- Resumen con cifras, pestañas (Cuentas, Gastos, Nóminas, Presupuesto, Organigrama, Plantilla), tarjetas de cuenta, barras de presupuesto y estados con etiquetas.
+
 ## Gestión por tu cargo
 - Presupuestos, sueldos, organigrama y plantilla de empresa según los permisos del puesto. Requiere Placeta One 0112.
 

@@ -2,9 +2,10 @@
 import { useRef, useState } from 'react'
 import { useRes, api, newKey80 } from '../../lib/client'
 import { eur } from '../../lib/shape'
-import { useApp, Skel, ErrorBox, Modal, Spinner } from './ui'
+import { useApp, Skel, ErrorBox, Empty, Icon, Modal, Spinner } from './ui'
 
 const ESTADO = { propuesto: 'Propuesto', aprobado: 'Aprobado', pagado: 'Pagado', rechazado: 'Rechazado' }
+const BADGE = { propuesto: 'warn', aprobado: 'ok', pagado: 'mut', rechazado: 'bad' }
 const mes = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 7)
 
 function useEnvio(alAcabar) {
@@ -20,15 +21,13 @@ function useEnvio(alAcabar) {
 }
 
 /** Gastos de la entidad: cada botón aparece solo si el puesto lo permite; el banco lo vuelve a comprobar. */
-export function Gastos() {
-  const { tick, can } = useApp()
-  const r = useRes('cargo/gastos', tick)
+export function Gastos({ r }) {
+  const { can } = useApp()
   const [sel, setSel] = useState(null), [nuevo, setNuevo] = useState(false), [motivo, setMotivo] = useState('')
   const [f, setF] = useState({ unidad: '', importe: '', concepto: '', beneficiario_iban: '' })
   const key = useRef({})
   const e = useEnvio(() => { setSel(null); setNuevo(false); r.reload() })
   const gastos = r.data?.gastos || [], unidades = r.data?.unidades || [], puede = can('me:transfer')
-  if (r.data && !gastos.length && !unidades.length) return null
   const proponer = (ev) => {
     ev.preventDefault()
     const body = { ...f, unidad: f.unidad || unidades[0]?.unidad }
@@ -41,16 +40,18 @@ export function Gastos() {
 
   return (
     <section className="panel">
-      <h2>Gastos</h2>
-      <p className="muted">Proponer, aprobar y pagar lo hacen personas distintas.</p>
+      <div className="cg-bar"><p className="muted">Proponer, aprobar y pagar lo hacen personas distintas.</p>
+        </div>
       <ErrorBox error={r.error} onRetry={r.reload} />
       {r.loading && !r.data && <Skel n={2} />}
       {puede && !!unidades.length && <button type="button" className="btn primary" onClick={() => { e.limpiar(); key.current = {}; setF({ unidad: '', importe: '', concepto: '', beneficiario_iban: '' }); setNuevo(true) }}>Proponer gasto</button>}
+      {r.data && !gastos.length && <Empty icon="doc" title="Sin gastos" text="Cuando se proponga un gasto en tus unidades aparecerá aquí." />}
       <ul className="rows">
         {gastos.map((g) => (
           <li key={g.id}>
             <button type="button" className="row" onClick={() => { e.limpiar(); setMotivo(''); setSel(g) }}>
-              <span className="row-m"><b>{g.concepto}</b><small>{[ESTADO[g.estado] || g.estado, g.entidad, g.unidad].join(' · ')}</small></span>
+              <span className="row-m"><b>{g.concepto}</b><small>{g.entidad} · {g.unidad}{g.beneficiario ? ` · ${g.beneficiario}` : ''}</small></span>
+              <span className={'badge ' + (BADGE[g.estado] || 'mut')}>{ESTADO[g.estado] || g.estado}</span>
               <strong className="amt">{eur(g.importe)}</strong>
             </button>
           </li>
@@ -95,12 +96,12 @@ export function Nominas() {
   const [sel, setSel] = useState(null)
   const e = useEnvio(() => { setSel(null); r.reload() })
   const items = r.data?.nominas || []
-  if (r.data && !items.length) return null
 
   return (
     <section className="panel">
-      <h2>Nóminas</h2>
-      <label>Mes<input type="month" value={periodo} max={mes()} onChange={(ev) => setPeriodo(ev.target.value)} /></label>
+      <div className="cg-bar"><p className="muted">Nóminas pendientes de pago del mes elegido.</p>
+        <input type="month" className="cg-month" aria-label="Mes" value={periodo} max={mes()} onChange={(ev) => setPeriodo(ev.target.value)} /></div>
+      {r.data && !items.length && <Empty icon="users" title="Nada pendiente" text="No hay nóminas por pagar en este mes." />}
       <ErrorBox error={r.error} onRetry={r.reload} />
       {r.loading && !r.data && <Skel n={1} />}
       <ul className="rows">
