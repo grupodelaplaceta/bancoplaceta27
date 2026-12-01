@@ -21,6 +21,10 @@ export async function GET(req) {
   }
   if (!process.env.PLACETAID_CLIENT_ID) return fail('Falta configurar PLACETAID_CLIENT_ID en el servidor.')
 
+  // La cookie de `state` debe crearse en el mismo dominio al que vuelve PlacetaID.
+  const host = String(req.headers.get('host') || '').toLowerCase()
+  if (process.env.NODE_ENV === 'production' && host === 'bancoplaceta27.vercel.app' && new URL(base).host !== host) return NextResponse.redirect(base + '/api/auth/login')
+
   const state = crypto.randomBytes(24).toString('base64url')
   const u = new URL('https://id27.laplaceta.org/')
   u.searchParams.set('client_id', process.env.PLACETAID_CLIENT_ID)
