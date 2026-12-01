@@ -15,7 +15,7 @@ export default function Cards() {
   const [tab, setTab] = useState(hint?.tab || 'cards')
   return (
     <section className="stack">
-      <Tabs value={tab} onChange={setTab} items={[['cards', 'Mis tarjetas'], ['shop', 'Tienda de diseños'], ['mine', 'Mis diseños']]} />
+      <Tabs value={tab} onChange={setTab} items={[['cards', 'Mis tarjetas'], ['shop', 'Tienda'], ['mine', 'Mis diseños']]} />
       {tab === 'cards' && isApp && <p className="nfc-note"><Icon n="nfc" size={18} /><span>Con una tarjeta activa puedes <b>pagar por NFC</b> acercándola al terminal del comercio. <a className="link" href="#/ayuda/pagar-nfc">Cómo funciona</a></span></p>}
       {tab === 'cards' && <MyCards />}
       {tab === 'shop' && <Shop />}
@@ -92,27 +92,40 @@ function PaintModal({ card, current, iban, onClose, onDone }) {
 
 const Thumb = ({ d }) => <div className="dimg" role="img" aria-label={d.nombre}><Icon n="gift" size={28} /><DesignMedia design={d} /></div>
 
+const cap = (t) => String(t).charAt(0).toUpperCase() + String(t).slice(1)
+const RARITY = { comun: 'Común', epica: 'Épica', epico: 'Épico', legendaria: 'Legendaria' }
+const LEVEL = { basico: 'Básico' }
+const meta = (d) => [d.nivel && (LEVEL[d.nivel] || cap(d.nivel)), d.rareza && (RARITY[d.rareza] || cap(d.rareza))].filter(Boolean).join(' · ')
+
 function Shop() {
   const { tick } = useApp()
   const r = useRes('designs', tick)
   const items = list(r.data, 'disenos')
-  const [buy, setBuy] = useState(null)
+  const [buy, setBuy] = useState(null), [filter, setFilter] = useState('all')
+  const open = (d) => !d.ya_adquirido && d.stock_disponible !== 0
+  const shown = items.filter((d) => filter === 'all' || (filter === 'buy' ? open(d) : d.ya_adquirido))
   return (
     <>
       <ErrorBox error={r.error} onRetry={r.reload} />
       {r.loading && !r.data && <Skel n={4} />}
       {r.data && !items.length && <Empty icon="gift" title="Sin diseños disponibles" text="Tu entidad no tiene diseños a la venta ahora mismo." />}
-      <div className="dgrid">
-        {items.map((d) => (
+      {!!items.length && (
+        <div className="shop-f" role="group" aria-label="Filtrar diseños">
+          {[['all', 'Todos'], ['buy', 'Disponibles'], ['own', 'Adquiridos']].map(([k, l]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}</button>)}
+        </div>
+      )}
+      {!!items.length && !shown.length && <p className="muted">No hay diseños en este filtro.</p>}
+      <div className="dgrid shop">
+        {shown.map((d) => (
           <article key={d.codigo} className="dcard">
             <Thumb d={d} />
             <div className="dbody">
               <h3>{d.nombre}</h3>
-              <small className="muted">{[d.nivel, d.rareza].filter(Boolean).join(' · ')}</small>
-              {d.descripcion && <p className="muted s" style={{ margin: 0 }}>{d.descripcion}</p>}
+              <small className="muted">{meta(d)}</small>
+              {d.descripcion && <p className="muted ddesc">{d.descripcion}</p>}
               <div className="dact">
                 <b>{eur(d.precio)}</b>
-                {d.ya_adquirido ? <Badge s="active">Adquirido</Badge> : d.stock_disponible === 0 ? <Badge s="expired">Agotado</Badge> : <button className="chipbtn" onClick={() => setBuy(d)}>Comprar</button>}
+                {d.ya_adquirido ? <Badge s="active">Adquirido</Badge> : d.stock_disponible === 0 ? <Badge s="expired">Agotado</Badge> : <button className="chipbtn solid" onClick={() => setBuy(d)} aria-label={'Comprar ' + d.nombre}>Comprar</button>}
               </div>
             </div>
           </article>
@@ -161,13 +174,13 @@ function Owned() {
       <ErrorBox error={r.error} onRetry={r.reload} />
       {r.loading && !r.data && <Skel n={3} />}
       {r.data && !items.length && <Empty icon="gift" title="Aún no has comprado diseños" text="Personaliza tus tarjetas desde la tienda." />}
-      <div className="dgrid">
+      <div className="dgrid shop">
         {items.map((d) => (
           <article key={d.codigo + (d.transaccion || '')} className="dcard">
             <Thumb d={d} />
             <div className="dbody">
               <h3>{d.nombre}</h3>
-              <small className="muted">{[d.nivel, d.rareza].filter(Boolean).join(' · ')}</small>
+              <small className="muted">{meta(d)}</small>
               <small className="muted">Comprado {fmtDate(d.comprado)} · <span className="mono">{d.cuenta_iban}</span></small>
               <small>{d.tarjetas_con_diseno ? `En ${d.tarjetas_con_diseno} ${d.tarjetas_con_diseno === 1 ? 'tarjeta' : 'tarjetas'}` : 'Sin aplicar a ninguna tarjeta'}</small>
             </div>

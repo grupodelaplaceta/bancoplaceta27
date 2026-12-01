@@ -8,15 +8,15 @@ export default function Transfers() {
   const [tab, setTab] = useState('send')
   const { can, openTransfer } = useApp()
   return (
-    <section className="panel">
+    <section className="panel xfer">
       <Tabs value={tab} onChange={setTab} items={[['send', 'Enviar'], ['sched', 'Programadas'], ['benef', 'Destinatarios']]} />
       {tab === 'send' && (
         <>
-          <p className="muted">Mueve dinero a otra cuenta al instante, o prográmalo para más adelante. Si algo falla y reintentas, nunca se cobra dos veces.</p>
           {can('me:transfer')
-            ? <div className="sheet-f" style={{ justifyContent: 'flex-start' }}><button className="btn primary big" onClick={() => openTransfer()}><Icon n="send" />Nueva transferencia</button><button className="btn big" onClick={() => openTransfer({ schedule: true })}><Icon n="cal" />Programar</button></div>
+            ? <div className="xfer-a"><button className="btn primary" onClick={() => openTransfer()}><Icon n="send" size={18} />Nueva transferencia</button><button className="btn" onClick={() => openTransfer({ schedule: true })}><Icon n="cal" size={18} />Programar</button></div>
             : <ErrorBox error={{ message: 'Tu sesión no tiene permiso para transferir.' }} />}
           <Quick />
+          <p className="muted s xfer-n">Si algo falla y reintentas, nunca se cobra dos veces.</p>
         </>
       )}
       {tab === 'sched' && <Scheduled />}
@@ -32,7 +32,7 @@ function Quick() {
   if (!items.length || !can('me:transfer')) return null
   return (
     <>
-      <h4 className="mt">Enviar a un destinatario guardado</h4>
+      <h4 className="xfer-h">Destinatarios guardados</h4>
       <ul className="rows">
         {items.slice(0, 6).map((b) => (
           <li key={b.id || b.iban}><div className="row static">

@@ -102,6 +102,8 @@ export default function Dashboard({ name }) {
 
   const inst = useInstall(), online = useOnline()
   const { pull, busy: pulling } = usePullToRefresh(bumpAll, !!modal)
+  // Dentro de la app (Android o instalada) nunca se ofrece instalar.
+  const installable = !isApp && !inst.standalone
   const install = async () => { if (!(await inst.prompt())) setModal({ t: 'install' }) }
   const closeModal = useCallback(() => setModal(null), [])
   const cur = accounts.find((a) => a.iban === iban)
@@ -169,7 +171,7 @@ export default function Dashboard({ name }) {
           </header>
 
           {!online && <div className="offline" role="status"><Icon n="alert" size={16} />Sin conexión. Los datos mostrados pueden estar desactualizados y no podrás enviar dinero.</div>}
-          {!inst.standalone && !noInstall && (
+          {installable && !noInstall && (
             <div className="install">
               <span className="install-i"><Icon n="download" size={20} /></span>
               <span><b>Instala la app</b><small>Ábrela a pantalla completa desde tu inicio.</small></span>
@@ -204,7 +206,7 @@ export default function Dashboard({ name }) {
             <ul className="rows">
               {nav.filter(([k]) => !mobileMain.includes(k)).map(([k, v]) => <li key={k}><button className="row" onClick={() => go(k)}><span className="dot in"><Icon n={v.icon} size={18} /></span><span className="row-m"><b>{lab(k)}</b>{k === 'notifications' && unread > 0 && <small>{unread} sin leer</small>}</span></button></li>)}
               <li><button className="row" onClick={() => { setSound(!snd); setSnd(!snd) }}><span className="dot in"><Icon n={snd ? 'volume' : 'volumeoff'} size={18} /></span><span className="row-m"><b>Sonidos</b><small>{snd ? 'Activados' : 'Silenciados'}</small></span></button></li>
-              {!inst.standalone && <li><button className="row" onClick={install}><span className="dot in"><Icon n="download" size={18} /></span><span className="row-m"><b>Instalar app</b><small>Pantalla completa, sin barra del navegador</small></span></button></li>}
+              {installable && <li><button className="row" onClick={install}><span className="dot in"><Icon n="download" size={18} /></span><span className="row-m"><b>Instalar app</b><small>Pantalla completa, sin barra del navegador</small></span></button></li>}
               <li><form method="post" action="/api/auth/logout"><button className="row"><span className="dot out"><Icon n="logout" size={18} /></span><span className="row-m"><b>Salir</b><small>{name}</small></span></button></form></li>
             </ul>
           </Modal>

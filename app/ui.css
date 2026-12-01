@@ -61,3 +61,38 @@
 .day h4::first-letter,.mes::first-letter{text-transform:uppercase}
 .mes{display:block}
 @media(max-width:900px){.tabbar button{font-size:10px;letter-spacing:-.01em;padding-inline:2px}.tabbar button span{font-size:10px}}
+
+/* Inicio: acciones rápidas */
+.ibanline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.xfer-a{display:flex;gap:10px;flex-wrap:wrap}
+.xfer-h{margin:16px 0 4px}
+.shop-f{display:flex;gap:6px;flex-wrap:wrap}
+.shop-f button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.shop-f button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.dgrid .ddesc{margin:0;font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.shop .chipbtn.solid{background:var(--brand);border-color:var(--brand);color:#fff}
+@media(max-width:900px){
+  .shell .hero .hero-a{display:none}
+  .shell .quick{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px}
+  .shell .quick .qa{flex-direction:column;justify-content:flex-start;gap:6px;padding:0;border:0;background:none;box-shadow:none;border-radius:14px;font-size:12px;line-height:1.2;text-align:center}
+  .shell .quick .qa svg{box-sizing:content-box;padding:14px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+  .shell .quick .qa span{overflow-wrap:anywhere}
+  .shell .xfer{padding:12px}
+  .shell .xfer .tabs{margin-bottom:10px}
+  .shell .xfer .tabs button{flex:1 1 auto;padding-inline:8px;font-size:13px}
+  .shell .xfer-a{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px}
+  .shell .xfer-a .btn{width:100%;padding:11px 8px;font-size:14px;justify-content:center;gap:6px}
+  .shell .xfer .row{padding-block:6px;gap:10px}
+  .shell .xfer .avatar{width:36px;height:36px}
+  .shell .xfer .xfer-n{margin:10px 0 0;font-size:12px}
+  .shell .xfer .field-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .shell .xfer .field-row .btn{grid-column:1/-1}
+  .shell .dgrid.shop{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .shell .shop .dbody{padding:8px 10px 10px;gap:3px}
+  .shell .shop .dbody h3{font-size:14px}
+  .shell .shop .dbody small{font-size:11px}
+  .shell .shop .ddesc{display:none}
+  .shell .shop .dact{flex-wrap:wrap;gap:6px;padding-top:4px}
+  .shell .shop .dact b{font-size:14px}
+  .shell .shop .dact .chipbtn,.shell .shop .dact>span{width:100%;justify-content:center;text-align:center}
+}

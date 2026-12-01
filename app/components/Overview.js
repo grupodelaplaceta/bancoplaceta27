@@ -45,6 +45,14 @@ export default function Overview() {
         <div className="hero-art" aria-hidden="true"><i /><i /><i /></div>
       </section>
 
+      <section className="quick" aria-label="Acciones rápidas">
+        {(QUICK[kindOf(raw)] || QUICK.personal).map((id) => {
+          const x = ACTIONS[id]; if ((x.needs && !can(x.needs)) || (x.view === 'nfc' && !isApp)) return null
+          const run = () => (x.view ? go(x.view) : x.run === 'transfer' ? openTransfer() : x.run === 'schedule' ? openTransfer({ schedule: true }) : openAlta('producto'))
+          return <button key={id} className="qa" onClick={run}><Icon n={x.icon} /><span>{x.label}</span></button>
+        })}
+      </section>
+
       {unread > 0 && (
         <button className="notice warn" onClick={() => go('notifications')}>
           <Icon n="bell" size={20} />
@@ -61,18 +69,10 @@ export default function Overview() {
         </div>
       </section>
 
-      <section className="quick" aria-label="Acciones rápidas">
-        {(QUICK[kindOf(raw)] || QUICK.personal).map((id) => {
-          const x = ACTIONS[id]; if ((x.needs && !can(x.needs)) || (x.view === 'nfc' && !isApp)) return null
-          const run = () => (x.view ? go(x.view) : x.run === 'transfer' ? openTransfer() : x.run === 'schedule' ? openTransfer({ schedule: true }) : openAlta('producto'))
-          return <button key={id} className="qa" onClick={run}><Icon n={x.icon} />{x.label}</button>
-        })}
-        {cur && <div className="qa ghostqa"><span className="s muted">{KIND_LABEL[kindOf(raw)]}</span><b className="mono">{cur.iban}</b><CopyBtn text={cur.iban} /></div>}
-      </section>
-
       {cur && (
         <section className="panel" aria-label="Detalle de la cuenta">
-          <div className="sec-h"><h2>{cur.name}</h2></div>
+          <div className="sec-h"><h2>{cur.name}</h2><span className="s muted">{KIND_LABEL[kindOf(raw)]}</span></div>
+          <div className="ibanline"><b className="mono">{cur.iban}</b><CopyBtn text={cur.iban} /></div>
           <ErrorBox error={det.error} onRetry={det.reload} />
           {det.loading && !det.data ? <Skel n={2} /> : (
             <KV rows={[
@@ -115,7 +115,7 @@ export default function Overview() {
           <div className="tip"><span className="tip-i"><Icon n="shield" size={22} /></span><b>Pagos que nunca se duplican</b><p>Si se corta la conexión, vuelve a pulsar enviar: el banco reconoce la operación y no la cobra dos veces.</p></div>
           <div className="tip"><span className="tip-i"><Icon n="eye" size={22} /></span><b>Modo discreto</b><p>Pulsa el ojo de la parte superior para ocultar saldos cuando haya alguien mirando tu pantalla.</p></div>
           <div className="tip"><span className="tip-i"><Icon n="bell" size={22} /></span><b>Avisos al momento</b><p>Cada ingreso o cargo en tus cuentas aparece en Avisos, sin tener que buscarlo.</p></div>
-          <div className="tip dark"><span className="tip-i"><Icon n="download" size={22} /></span><b>Llévala en el móvil</b><p>Instala La Placeta y ábrela a pantalla completa, como una app, desde tu pantalla de inicio.</p></div>
+          {!isApp && <div className="tip dark"><span className="tip-i"><Icon n="download" size={22} /></span><b>Llévala en el móvil</b><p>Instala La Placeta y ábrela a pantalla completa, como una app, desde tu pantalla de inicio.</p></div>}
         </div>
       </section>
     </div>
