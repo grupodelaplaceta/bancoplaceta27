@@ -24,36 +24,30 @@ function opcionesDecimo(lot, b) {
     tinte: HEX.test(d.logos_tinte || '') ? d.logos_tinte : undefined, logo: imgOk(d.logo) ? d.logo : null, foto: imgOk(d.foto) ? d.foto : null, patrocinadores: (d.patrocinadores || []).filter((p) => imgOk(p.logo)).slice(0, 6),
   }
 }
-/** Décimo: la imagen de 1600 × 940 px (la misma que se descarga). */
-function Decimo({ lot, b, onClick }) {
-  const o = useMemo(() => opcionesDecimo(lot, b), [lot, b])
-  const [url, setUrl] = useState(null)
-  const clave = JSON.stringify(o)
-  useEffect(() => { let vivo = true; setUrl(null); decimoUrl({ ...o, family: familia() }).then((u) => vivo && setUrl(u)).catch(() => {}); return () => { vivo = false } }, [clave]) // eslint-disable-line react-hooks/exhaustive-deps
-  const alt = `Décimo número ${b.numero} de ${lot.nombre}. Sorteo ${fmtDate(lot.sorteo)}${o.revelacion ? `, premios el ${o.revelacion}` : ''}${o.estilo === 'win' ? '. Premiado' : ''}`
-  const img = url ? <img className="dc-img" src={url} alt={alt} width="1600" height="940" /> : <div className="dc-img dc-wait" role="img" aria-label={alt} />
-  return (
-    <div className="dc-wrap">
-      {onClick ? <button type="button" className="dc-btn" onClick={onClick}>{img}</button> : img}
-      <button type="button" className="btn dc-dl" onClick={() => descargarDecimo({ ...o, family: familia() }, `${lot.codigo}-${String(b.numero).padStart(5, '0')}`)}>Descargar imagen</button>
-    </div>)
-}
-
 const CACHE = new Map()
-/** Imagen de muestra del décimo de un sorteo (catálogo y detalle). El número real se asigna al comprar. */
-function Muestra({ lot, numero, className = 'dc-img', ...rest }) {
-  const b = useMemo(() => ({ numero: numero || 0, estado: 'vendido' }), [numero])
-  const o = useMemo(() => ({ ...opcionesDecimo({ ...lot, estado: 'venta', revelados: false, revelacion: lot.revelacion }, b), revelacion: lot.revelacion && lot.revelacion !== lot.sorteo ? fmtDate(lot.revelacion) : '' }), [lot, b])
+/** Imagen del décimo (1600 × 940 px, la misma que se descarga), con caché para no repintarla. */
+function ImgDecimo({ o, alt, className = 'dc-img' }) {
   const clave = JSON.stringify(o)
   const [url, setUrl] = useState(CACHE.get(clave) || null)
   useEffect(() => {
     let vivo = true
     if (CACHE.has(clave)) { setUrl(CACHE.get(clave)); return () => { vivo = false } }
-    decimoUrl({ ...o, family: familia() }).then((u) => { if (CACHE.size > 40) CACHE.clear(); CACHE.set(clave, u); if (vivo) setUrl(u) }).catch(() => {})
+    setUrl(null)
+    decimoUrl({ ...o, family: familia() }).then((u) => { if (CACHE.size > 60) CACHE.clear(); CACHE.set(clave, u); if (vivo) setUrl(u) }).catch(() => {})
     return () => { vivo = false }
   }, [clave]) // eslint-disable-line react-hooks/exhaustive-deps
-  return url ? <img className={className} src={url} alt={`Décimo de ${lot.nombre}`} width="1600" height="940" {...rest} /> : <div className={className + ' dc-wait'} role="img" aria-label="Cargando décimo" />
+  return url ? <img className={className} src={url} alt={alt} width="1600" height="940" /> : <div className={className + ' dc-wait'} role="img" aria-label={alt} />
 }
+
+/** Muestra del décimo de un sorteo (catálogo y detalle). El número real se asigna al comprar. */
+function Muestra({ lot, numero, className = 'dc-img' }) {
+  const o = useMemo(() => ({ ...opcionesDecimo({ ...lot, estado: 'venta', revelados: false }, { numero: numero || 0, estado: 'vendido' }), revelacion: lot.revelacion && lot.revelacion !== lot.sorteo ? fmtDate(lot.revelacion) : '' }), [lot, numero])
+  return <ImgDecimo o={o} alt={`Décimo de ${lot.nombre}`} className={className} />
+}
+
+const estadoBoleto = (lot, b) => b.estado === 'reembolsado' ? { t: 'Reembolsado', k: 'gris' }
+  : !b.premio ? (lot.estado === 'sorteada' && lot.revelados !== false ? { t: 'Sin premio', k: 'gris' } : { t: 'Participa', k: 'azul' })
+  : b.premio.estado === 'pagado' ? { t: 'Cobrado', k: 'ok' } : { t: 'Premiado', k: 'premio' }
 
 /** Loterías de tu banco: comprar boletos con una cuenta personal tuya, ver tus números y cobrar premios. */
 export default function Loterias() {
@@ -62,9 +56,12 @@ export default function Loterias() {
   const cobro = accounts.filter((a) => kindOf(a.raw) === 'personal')
   const [sel, setSel] = useState(null), [dest, setDest] = useState(''), [cant, setCant] = useState(1), [num, setNum] = useState('')
   const [busy, setBusy] = useState(false), [error, setError] = useState(null), [just, setJust] = useState(null)
+  const [tab, setTab] = useState('sorteos'), [ver, setVer] = useState(null) // ver = { l, b } (décimo abierto en grande)
   const key = useRef({})
   const items = r.data?.loterias || []
   const lot = sel && items.find((l) => l.id === sel)
+  const mios = items.flatMap((l) => (l.mis_boletos || []).map((b) => ({ l, b }))).sort((x, y) => (y.b.premio?.estado === 'pendiente') - (x.b.premio?.estado === 'pendiente'))
+  const grande = ver && items.find((l) => l.id === ver.l.id) ? { l: items.find((l) => l.id === ver.l.id), b: (items.find((l) => l.id === ver.l.id).mis_boletos || []).find((x) => x.numero === ver.b.numero) || ver.b } : null
   const maxCompra = lot ? Math.max(1, Math.min(10, lot.max_por_persona ? lot.max_por_persona - (lot.mis_boletos || []).filter((x) => x.estado === 'vendido').length : 10, lot.disponibles || 10)) : 1
   const abrir = (l) => { setError(null); setSel(l.id); setCant(1); setNum(''); key.current = {}; setDest(cobro.some((a) => a.iban === iban) ? iban : cobro[0]?.iban || '') }
   const enviar = async (body, ok) => {
@@ -86,7 +83,17 @@ export default function Loterias() {
       <ErrorBox error={r.error} onRetry={r.reload} />
       {r.loading && !r.data && <Skel n={3} />}
       {r.data && !items.length && <Empty icon="gift" title="No hay loterías ahora mismo" text="Cuando se abra una venta aparecerá aquí." />}
-      <div className="lt-grid">
+      {mios.length > 0 && <div className="lt-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={tab === 'sorteos'} className={tab === 'sorteos' ? 'on' : ''} onClick={() => setTab('sorteos')}>Sorteos</button>
+        <button type="button" role="tab" aria-selected={tab === 'mios'} className={tab === 'mios' ? 'on' : ''} onClick={() => setTab('mios')}>Mis décimos <span className="lt-n">{mios.length}</span></button></div>}
+      {tab === 'mios' && mios.length > 0 && <div className="mt-grid">
+        {mios.map(({ l, b }) => { const e = estadoBoleto(l, b); return (
+          <button type="button" key={l.id + b.numero} className="mt" onClick={() => setVer({ l, b })} aria-label={`Décimo ${b.numero} de ${l.nombre}, ${e.t}`}>
+            <ImgDecimo o={opcionesDecimo(l, b)} alt="" className="mt-img" />
+            <span className={'mt-chip ' + e.k}>{e.t}</span>
+            <span className="mt-n">Nº {String(b.numero).padStart(5, '0')}</span></button>) })}
+      </div>}
+      {(tab === 'sorteos' || !mios.length) && <div className="lt-grid">
         {items.map((l) => {
           const d = l.diseno || {}
           const c1 = HEX.test(d.color1 || '') ? d.color1 : '#4B2FA6', c2 = HEX.test(d.color2 || '') ? d.color2 : '#2E1C73'
@@ -102,9 +109,19 @@ export default function Loterias() {
             </button>
           )
         })}
-      </div>
+      </div>}
 
       {just && <Modal title={just.titulo} onClose={() => setJust(null)}><pre style={{ whiteSpace: 'pre-wrap', font: 'inherit' }}>{just.texto}</pre><p className="muted s">Nº {just.numero}</p>{just.pdf && <button type="button" className="btn" onClick={bajarPdf}>Descargar PDF oficial</button>}</Modal>}
+      {grande && (() => { const { l, b } = grande, e = estadoBoleto(l, b), id = `${l.codigo}-${String(b.numero).padStart(5, '0')}`; return (
+        <Modal title={`Nº ${String(b.numero).padStart(5, '0')} · ${l.nombre}`} onClose={() => setVer(null)}>
+          <ImgDecimo o={opcionesDecimo(l, b)} alt={`Décimo ${b.numero} de ${l.nombre}`} className="dc-img dc-big" />
+          <p className="mt-estado"><span className={'mt-chip ' + e.k}>{e.t}</span> {b.premio ? (b.premio.estado === 'pagado' ? `Cobrado: ${eur(b.premio.neto)}` : `Premio ${eur(b.premio.neto)} (ISLG ${eur(b.premio.islg)})`) : `Sorteo ${fmtDate(l.sorteo)}`}</p>
+          <ErrorBox error={error} />
+          <div className="mt-acc">
+            {b.premio?.estado === 'pendiente' && cobro.length > 0 && can('me:transfer') && <button type="button" className="btn primary" disabled={busy} onClick={() => enviar({ accion: 'cobrar', premio: b.premio.id, iban: dest }, 'Premio ingresado')}>{busy ? <Spinner /> : 'Cobrar'}</button>}
+            {b.premio?.estado === 'pagado' && <button type="button" className="btn" onClick={() => { setVer(null); justificante(b.premio.id) }}>Justificante</button>}
+            <button type="button" className="btn" onClick={() => descargarDecimo({ ...opcionesDecimo(l, b), family: familia() }, id)}>Imagen</button></div>
+        </Modal>) })()}
       {lot && (
         <Modal title={lot.nombre} onClose={() => setSel(null)}>
           <Muestra lot={lot} numero={Number(num) || lot.mis_boletos?.[0]?.numero} className="dc-img dc-big" />
@@ -114,14 +131,7 @@ export default function Loterias() {
           <p className="muted s">Venta del {fmtDate(lot.desde)} al {fmtDate(lot.hasta)} · sorteo el {fmtDate(lot.sorteo)}{lot.revelacion && lot.revelacion !== lot.sorteo ? ` · premios el ${fmtDate(lot.revelacion)}` : ''}.</p>
           <table className="tbl"><thead><tr><th>Premio</th><th>Ganadores</th><th>Bruto</th><th>ISLG</th><th>Neto</th></tr></thead>
             <tbody>{lot.premios.map((p, i) => <tr key={i}><td>{p.nombre}</td><td>{p.ganadores}</td><td>{eur(p.premio_bruto)}</td><td>{eur(p.islg)}</td><td>{eur(p.premio_neto)}</td></tr>)}</tbody></table>
-          {lot.mis_boletos?.length > 0 && <>
-            <h3>Tus décimos</h3>
-            <div className="dc-grid">{lot.mis_boletos.map((b) => <Decimo key={b.numero} lot={lot} b={b} onClick={b.premio?.estado === 'pagado' ? () => justificante(b.premio.id) : undefined} />)}</div>
-            <ul className="rows">{lot.mis_boletos.map((b) => (
-              <li key={b.numero}><div className="row"><span className="row-m"><b>Nº {b.numero}</b>
-                <small>{b.estado === 'reembolsado' ? 'Reembolsado' : !b.premio ? (lot.estado === 'sorteada' ? 'Sin premio' : 'Participa') : b.premio.estado === 'pagado' ? `Premio cobrado: ${eur(b.premio.neto)}` : `Premio: ${eur(b.premio.neto)} (tras ISLG ${eur(b.premio.islg)})`}</small></span>
-                {b.premio?.estado === 'pagado' && <button type="button" className="btn" onClick={() => justificante(b.premio.id)}>Justificante</button>}
-                {b.premio?.estado === 'pendiente' && cobro.length > 0 && can('me:transfer') && <button type="button" className="btn primary" disabled={busy} onClick={() => enviar({ accion: 'cobrar', premio: b.premio.id, iban: dest }, 'Premio ingresado')}>Cobrar</button>}</div></li>))}</ul></>}
+          {lot.mis_boletos?.length > 0 && <p className="lt-mine">Tienes <b>{lot.mis_boletos.length}</b> décimo{lot.mis_boletos.length > 1 ? 's' : ''} de este sorteo. <button type="button" className="lnk" onClick={() => { setSel(null); setTab('mios') }}>Verlos</button></p>}
           {lot.estado === 'sorteada' && lot.semilla && <p className="muted s">Compromiso publicado: <span className="mono">{lot.compromiso}</span><br />Semilla: <span className="mono">{lot.semilla}</span>. Se puede recalcular: los boletos se ordenan por sha256(semilla:número) y se asignan a los premios en orden.</p>}
           {lot.estado === 'venta' && (lot.impedimento ? <p className="muted">{lot.impedimento}</p>
             : !can('me:transfer') ? <p className="muted">Tu acceso actual no permite comprar.</p>

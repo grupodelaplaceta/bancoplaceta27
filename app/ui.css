@@ -262,3 +262,22 @@
 .stepper .icon-btn{width:38px;height:38px;border-radius:50%;font-size:1.3rem;line-height:1;background:#fff}
 .buy-total{display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 2px;font-size:1.05rem}.buy-total b{font-size:1.5rem}
 .btn.big{width:100%;padding:14px 18px;font-size:1.05rem}
+
+/* Mis décimos: miniaturas compactas; el detalle se abre al tocar */
+.lt-tabs{display:flex;gap:6px;background:var(--bg-2,#f1eefb);padding:4px;border-radius:999px;margin:12px 0 4px;width:fit-content;max-width:100%}
+.lt-tabs button{border:0;background:transparent;font:inherit;font-weight:700;padding:8px 16px;border-radius:999px;cursor:pointer;color:inherit}
+.lt-tabs button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.lt-n{display:inline-block;min-width:1.5em;text-align:center;background:var(--brand,#5b2fc4);color:#fff;border-radius:999px;font-size:.75rem;padding:1px 6px;margin-left:4px}
+.mt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px;margin:12px 0}
+.mt{all:unset;position:relative;display:block;cursor:pointer;border-radius:12px;overflow:hidden;box-shadow:0 4px 12px -6px rgba(0,0,0,.45)}
+.mt:focus-visible{outline:3px solid var(--brand,#7A4FE0);outline-offset:2px}
+.mt-img{display:block;width:100%;height:auto;aspect-ratio:1600/940}
+.mt-chip{display:inline-block;font-size:.68rem;font-weight:800;padding:3px 8px;border-radius:999px;background:#fff;color:#241b3a}
+.mt .mt-chip{position:absolute;left:6px;bottom:6px}
+.mt-chip.ok{background:#1f8a4c;color:#fff}.mt-chip.premio{background:#f5b800;color:#2a1e00}.mt-chip.gris{background:#e6e3ee;color:#4a4560}.mt-chip.azul{background:#e8ecff;color:#2740a8}
+.mt-n{display:none;position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:.7rem;font-weight:700;padding:2px 7px;border-radius:8px}
+.mt-estado{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.mt-acc{display:flex;gap:8px;flex-wrap:wrap}.mt-acc .btn{flex:1 1 auto}
+.lt-mine{margin:8px 0}.lnk{all:unset;color:var(--brand,#5b2fc4);font-weight:700;cursor:pointer;text-decoration:underline}
+.dc-big{max-width:560px;margin-inline:auto}
+@media (max-width:560px){.mt-grid{grid-template-columns:repeat(2,1fr)}.lt-grid{grid-template-columns:repeat(2,1fr);gap:10px}.lt-card{padding:6px;border-radius:16px}.lt-body small{font-size:.72rem}.lt-body b{font-size:.9rem}}
