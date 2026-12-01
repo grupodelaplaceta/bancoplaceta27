@@ -1,42 +1,42 @@
 'use client'
-import { useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRes, api, newKey80 } from '../../lib/client'
 import { eur, fmtDate } from '../../lib/shape'
 import { kindOf, KIND_LABEL } from '../../lib/kinds'
+import { decimoUrl, descargarDecimo } from '../../lib/decimo'
 import { useApp, Skel, ErrorBox, Empty, Icon, Spinner, Modal } from './ui'
 
-const ESTADO_D = { vendido: 'Participa', reembolsado: 'Reembolsado' }
 const HEX = /^#[0-9a-f]{6}$/i
 const imgOk = (u) => typeof u === 'string' && /^(data:image\/(png|jpeg|webp);base64,|https:\/\/)/.test(u)
-/** Décimo: foto de fondo, organizador y patrocinadores, número y talón con la fecha de revelación de premios. */
-function Decimo({ lot, b, onClick }) {
+const familia = () => (typeof document === 'undefined' ? 'Sora' : getComputedStyle(document.documentElement).getPropertyValue('--f-display').trim() || 'Sora')
+
+/** Opciones de la imagen del décimo: las mismas que usa el panel en su vista previa. */
+function opcionesDecimo(lot, b) {
   const d = lot.diseno || {}
   const revelado = lot.revelados !== false
   const gana = revelado && !!b.premio, pierde = revelado && lot.estado === 'sorteada' && !b.premio && b.estado !== 'reembolsado'
-  const cls = `dc${gana ? ' win' : ''}${pierde ? ' lose' : ''}${b.estado === 'reembolsado' ? ' refund' : ''}`
-  const style = { ...(HEX.test(d.color1 || '') ? { '--c1': d.color1 } : {}), ...(HEX.test(d.color2 || '') ? { '--c2': d.color2 } : {}) }
-  const pats = (d.patrocinadores || []).filter((p) => imgOk(p.logo)).slice(0, 6)
-  const estado = b.estado === 'reembolsado' ? 'Reembolsado' : gana ? (b.premio.estado === 'pagado' ? 'Cobrado' : 'Premiado') : pierde ? 'Sin premio' : lot.estado === 'sorteada' ? 'Revelación' : 'Participa'
-  const body = (
-    <div className={cls} style={style} role="img" aria-label={`Décimo número ${b.numero} de ${lot.nombre}. Sorteo ${fmtDate(lot.sorteo)}${lot.revelacion ? `, premios el ${fmtDate(lot.revelacion)}` : ''}${gana ? '. Premiado' : ''}`}>
-      <div className="dc-main">
-        <div className="dc-top">
-          <div className="dc-org">{imgOk(d.logo) && <img src={d.logo} alt="" />}<span>{lot.organiza}</span></div>
-          <span className="dc-cod">{lot.codigo}</span>
-        </div>
-        <div className="dc-mid"><div><small>Décimo nº</small><div className="dc-num">{String(b.numero).padStart(5, '0')}</div></div>{imgOk(d.foto) && <img className="dc-foto" src={d.foto} alt="" loading="lazy" />}</div>
-        <div>
-          <div className="dc-lema">{d.lema || lot.nombre} · {eur(lot.precio)}</div>
-          {pats.length > 0 && <div className="dc-pat"><em>Con</em>{pats.map((p, i) => <img key={i} src={p.logo} alt={p.nombre} title={p.nombre} loading="lazy" />)}</div>}
-        </div>
-      </div>
-      <div className="dc-stub">
-        <small>Sorteo</small><span className="dc-fecha">{fmtDate(lot.sorteo)}</span>
-        <small>{estado}</small>
-        {gana ? <b>{eur(b.premio.neto)}</b> : lot.revelacion && !revelado ? <span className="dc-rev">Premios el {fmtDate(lot.revelacion)}</span> : null}
-      </div>
+  return {
+    numero: String(b.numero).padStart(5, '0'), codigo: lot.codigo, organiza: lot.organiza, lema: d.lema || lot.nombre, precio: eur(lot.precio), sorteo: fmtDate(lot.sorteo),
+    estado: b.estado === 'reembolsado' ? 'Reembolsado' : gana ? (b.premio.estado === 'pagado' ? 'Cobrado' : 'Premiado') : pierde ? 'Sin premio' : lot.estado === 'sorteada' ? 'Revelación' : 'Participa',
+    premio: gana ? eur(b.premio.neto) : '', revelacion: !revelado && lot.revelacion ? fmtDate(lot.revelacion) : '',
+    estilo: b.estado === 'reembolsado' ? 'refund' : gana ? 'win' : pierde ? 'lose' : 'normal',
+    color1: HEX.test(d.color1 || '') ? d.color1 : undefined, color2: HEX.test(d.color2 || '') ? d.color2 : undefined,
+    logo: imgOk(d.logo) ? d.logo : null, foto: imgOk(d.foto) ? d.foto : null, patrocinadores: (d.patrocinadores || []).filter((p) => imgOk(p.logo)).slice(0, 6),
+  }
+}
+/** Décimo: la imagen de 1600 × 940 px (la misma que se descarga). */
+function Decimo({ lot, b, onClick }) {
+  const o = useMemo(() => opcionesDecimo(lot, b), [lot, b])
+  const [url, setUrl] = useState(null)
+  const clave = JSON.stringify(o)
+  useEffect(() => { let vivo = true; setUrl(null); decimoUrl({ ...o, family: familia() }).then((u) => vivo && setUrl(u)).catch(() => {}); return () => { vivo = false } }, [clave]) // eslint-disable-line react-hooks/exhaustive-deps
+  const alt = `Décimo número ${b.numero} de ${lot.nombre}. Sorteo ${fmtDate(lot.sorteo)}${o.revelacion ? `, premios el ${o.revelacion}` : ''}${o.estilo === 'win' ? '. Premiado' : ''}`
+  const img = url ? <img className="dc-img" src={url} alt={alt} width="1600" height="940" /> : <div className="dc-img dc-wait" role="img" aria-label={alt} />
+  return (
+    <div className="dc-wrap">
+      {onClick ? <button type="button" className="dc-btn" onClick={onClick}>{img}</button> : img}
+      <button type="button" className="btn dc-dl" onClick={() => descargarDecimo({ ...o, family: familia() }, `${lot.codigo}-${String(b.numero).padStart(5, '0')}`)}>Descargar imagen</button>
     </div>)
-  return onClick ? <button type="button" className="dc-btn" onClick={onClick}>{body}</button> : body
 }
 
 /** Loterías de tu banco: comprar boletos con una cuenta personal tuya, ver tus números y cobrar premios. */
@@ -104,7 +104,7 @@ export default function Loterias() {
               <form onSubmit={comprar}>
                 <label>Pagar con<select value={dest} onChange={(e) => setDest(e.target.value)} required>
                   {cobro.map((a) => <option key={a.iban} value={a.iban}>{KIND_LABEL[kindOf(a.raw)]} · {a.iban}</option>)}</select></label>
-                <label>Boletos<input type="number" min="1" max="10" value={cant} onChange={(e) => setCant(e.target.value)} required /></label>
+                <label>Boletos{lot.max_por_persona ? <small className="muted"> · máximo {lot.max_por_persona} por persona</small> : null}<input type="number" min="1" max={Math.max(1, Math.min(10, lot.max_por_persona ? lot.max_por_persona - (lot.mis_boletos || []).filter((x) => x.estado === 'vendido').length : 10))} value={cant} onChange={(e) => setCant(e.target.value)} required /></label>
                 <label>Número (opcional, con un solo boleto)<input type="number" min="1" value={num} disabled={Number(cant) !== 1} onChange={(e) => setNum(e.target.value)} /></label>
                 <p className="muted s">Total {eur(lot.precio * (Number(cant) || 0))}. Incluye IVA interno del 7 %.</p>
                 <ErrorBox error={error} />
