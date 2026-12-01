@@ -54,14 +54,14 @@ export default function Overview() {
       </section>
 
       {unread > 0 && (
-        <button className="notice warn" onClick={() => go('notifications')}>
+        <button className="notice warn slim" onClick={() => go('notifications')}>
           <Icon n="bell" size={20} />
-          <span><b>Tienes {unread} {unread === 1 ? 'aviso nuevo' : 'avisos nuevos'}</b><small>Ingresos y cargos recientes en tus cuentas.</small></span>
+          <span><b>{unread} {unread === 1 ? 'aviso nuevo' : 'avisos nuevos'}</b></span>
           <Icon n="right" size={18} />
         </button>
       )}
 
-      <section aria-label="Tus cuentas">
+      <section className="accs" aria-label="Tus cuentas">
         <div className="sec-h"><h2>Tus cuentas</h2></div>
         <div className="cards-row">
           {accounts.map((a) => <AccountCard key={a.iban} acc={a} active={a.iban === iban} onClick={() => setIban(a.iban)} />)}

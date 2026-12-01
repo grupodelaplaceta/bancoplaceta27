@@ -15,10 +15,10 @@ export default function Notifications() {
     try { await api('notifications/read', { method: 'POST', body: { ids: fresh.map((n) => n.id) } }); toast('Avisos marcados como leídos'); bumpAll() } catch (e) { toast(e.message) } finally { setBusy(false) }
   }
   return (
-    <section className="panel">
+    <section className="panel notifs">
       <div className="toolbar">
-        <label className="check"><input type="checkbox" checked={onlyNew} onChange={(e) => setOnlyNew(e.target.checked)} />Solo no leídas</label>
-        <button className="chipbtn" onClick={markAll} disabled={busy || !fresh.length}>{busy ? <Spinner /> : <><Icon n="check" size={14} />Marcar todas como leídas ({fresh.length})</>}</button>
+        <label className="check"><input type="checkbox" checked={onlyNew} onChange={(e) => setOnlyNew(e.target.checked)} />Solo nuevas</label>
+        <button className="chipbtn" onClick={markAll} disabled={busy || !fresh.length}>{busy ? <Spinner /> : <><Icon n="check" size={14} />Marcar leídas ({fresh.length})</>}</button>
       </div>
       <ErrorBox error={r.error} onRetry={r.reload} />
       {r.loading && !r.data && <Skel n={4} />}

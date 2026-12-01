@@ -2,7 +2,7 @@
 import { Brand, Mark } from './components/Brand'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, store } from '../lib/client'
-import { account, tone, list } from '../lib/shape'
+import { account, tone, list, eur } from '../lib/shape'
 import { useInstall, useOnline, usePullToRefresh } from '../lib/pwa'
 import { AppCtx, useApp, Icon, Modal, Spinner, ErrorBox } from './components/ui'
 import { BrandLoader } from './components/PayStatus'
@@ -156,14 +156,12 @@ export default function Dashboard({ name }) {
             <Mark size={34} className="top-mark" /><h1>{lab(Vk)}</h1>
             <div className="top-a">
               {!!accounts.length && (
-                <label className={'switch tone-' + tone(cur)}>
-                  <span className="sr">Cuenta activa</span>
+                <button type="button" className={'acsel tone-' + tone(cur)} onClick={() => setModal({ t: 'accounts' })} aria-haspopup="dialog" aria-label={'Cambiar de cuenta. Activa: ' + (cur?.name || '') + ' ' + iban}>
                   <i className="swatch" aria-hidden="true" />
-                  <select value={iban} onChange={(e) => setIban(e.target.value)}>
-                    {accounts.map((a) => <option key={a.iban} value={a.iban}>{a.name} · {a.iban}</option>)}
-                  </select>
+                  <span className="acsel-t"><b>{cur?.name}</b><small className="mono">{iban}</small></span>
+                  {cur && <strong className="sens">{eur(cur.balance, cur.currency)}</strong>}
                   <Icon n="chev" size={16} />
-                </label>
+                </button>
               )}
               <button className="icon-btn round" onClick={() => setHide(!hide)} aria-pressed={hide} aria-label={hide ? 'Mostrar saldos' : 'Ocultar saldos'} title={hide ? 'Mostrar saldos' : 'Ocultar saldos'}><Icon n={hide ? 'eyeoff' : 'eye'} size={19} /></button>
               <button className="icon-btn round" onClick={bumpAll} aria-label="Actualizar" title="Actualizar"><Icon n="refresh" size={19} /></button>
@@ -201,6 +199,21 @@ export default function Dashboard({ name }) {
         {modal?.t === 'transfer' && <TransferModal preset={modal.preset} onClose={closeModal} />}
         {modal?.t === 'alta' && <Alta mode={modal.mode} onClose={closeModal} />}
         {modal?.t === 'detail' && <DetailModal title={modal.title} item={modal.item} onClose={closeModal} />}
+        {modal?.t === 'accounts' && (
+          <Modal title="Elige una cuenta" onClose={closeModal}>
+            <ul className="rows aclist">
+              {accounts.map((a) => (
+                <li key={a.iban}><button type="button" className={'row tone-' + tone(a) + (a.iban === iban ? ' on' : '')} aria-current={a.iban === iban ? 'true' : undefined} onClick={() => { setIban(a.iban); closeModal() }}>
+                  <i className="swatch" aria-hidden="true" />
+                  <span className="row-m"><b>{a.name}</b><small className="mono">{a.iban}</small></span>
+                  <strong className="amt sens">{eur(a.balance, a.currency)}</strong>
+                  <span className="ac-ok" aria-hidden="true">{a.iban === iban && <Icon n="check" size={16} />}</span>
+                </button></li>
+              ))}
+            </ul>
+            {can('me:contratar') && <div className="sheet-f"><button className="btn" onClick={() => setModal({ t: 'alta', mode: 'producto' })}><Icon n="plus" size={18} />Abrir cuenta nueva</button></div>}
+          </Modal>
+        )}
         {modal?.t === 'more' && (
           <Modal title="Más" onClose={closeModal}>
             <ul className="rows">
