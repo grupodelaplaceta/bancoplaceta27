@@ -145,6 +145,9 @@ http.createServer(async (req, res) => {
   if (p === 'me/sessions' && req.method === 'DELETE') { if (!need('me:seguridad')) return; let n = 0; for (const k of [...sessions.keys()]) if (k !== token) { sessions.delete(k); n++ } return send(res, 200, { cerradas: n }) }
   if (p === 'sessions' && req.method === 'DELETE') { sessions.delete(token); return send(res, 200, { revocada: true }) }
 
+  if (p === 'me/cargo/gastos' && req.method === 'GET') return send(res, 200, { unidades: [{ unidad: '00000000-0000-4000-8000-000000000001', nombre: 'Cultura', entidad: 'Administración Demo' }], gastos: [{ id: 'g1', entidad: 'Administración Demo', unidad: 'Cultura', importe: 120, concepto: 'Material de sala', estado: 'aprobado', beneficiario: 'PZ-0002-0100', puede_pagar: true }] })
+  if (p === 'me/cargo/nominas' && req.method === 'GET') return send(res, 200, { periodo: '2026-12', nominas: [{ entidad: '00000000-0000-4000-8000-000000000002', nombre: 'Administración Demo', periodo: '2026-12', pagos: 2, total: 1600, impedimento: null }] })
+  if (p.startsWith('me/cargo/') && req.method === 'POST') return send(res, 200, { estado: 'pagado' })
   if (p === 'me/cargo' && req.method === 'GET') return send(res, 200, { cuentas: [{ iban: 'PZ-0001-0900', nombre: 'Cuenta de Cultura', tipo: 'business', entidad: 'Administración Demo', unidad: 'Cultura', cargo: 'Dirección · Cultura', saldo: 5200, disponible: 5200 }] })
   if (p === 'me/cargo/PZ-0001-0900/movimientos') return send(res, 200, { movimientos: [{ id: 1, fecha: '2026-11-20T10:00:00Z', sentido: 'credit', importe: 5200, tipo: 'transfer', memo: 'Dotación' }], siguiente: 1 })
   if (p === 'me/accounts' && req.method === 'GET') return send(res, 200, { cuentas: Object.values(accounts).map(view) })

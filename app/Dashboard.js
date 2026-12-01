@@ -68,7 +68,11 @@ export default function Dashboard({ name }) {
   const isApp = useIsApp()
   // La sección «Por tu cargo» solo aparece si el banco devuelve alguna cuenta (con un Plone anterior a 0110 se oculta).
   const [hayCargo, setHayCargo] = useState(false)
-  useEffect(() => { api('cargo').then((d) => setHayCargo(!!d?.cuentas?.length)).catch(() => setHayCargo(false)) }, [tick])
+  useEffect(() => {
+    // Quien ya es titular de la cuenta de su entidad no la ve «por cargo», pero sí puede tener gastos o nóminas.
+    Promise.all(['cargo', 'cargo/gastos', 'cargo/nominas'].map((p) => api(p).catch(() => null)))
+      .then(([c, g, n]) => setHayCargo(!!(c?.cuentas?.length || g?.gastos?.length || g?.unidades?.length || n?.nominas?.length)))
+  }, [tick])
 
   const toast = useCallback((m) => { setToastMsg(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToastMsg(''), 3200) }, [])
   const setIban = useCallback((i) => { setIbanS(i); store.set('pz:iban', i) }, [])

@@ -1,6 +1,9 @@
 # Changelog
 Formato Keep a Changelog; versionado semantico.
 
+## Operar por tu cargo
+- Gastos (proponer, aprobar, rechazar, pagar) y pago de nóminas según los permisos del puesto. Requiere Placeta One 0111.
+
 ## Cuentas por tu cargo
 - Nueva sección «Por tu cargo»: consulta saldo y movimientos de las cuentas del organismo según tu puesto en el organigrama. Requiere Placeta One 0110.
 

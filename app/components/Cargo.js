@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useRes } from '../../lib/client'
 import { eur, fmtDate } from '../../lib/shape'
 import { useApp, Skel, ErrorBox, Empty, Icon, Modal } from './ui'
+import { Gastos, Nominas } from './CargoOps'
 
 function Movimientos({ iban }) {
   const r = useRes(`cargo/${iban}/movimientos`)
@@ -27,16 +28,17 @@ function Movimientos({ iban }) {
   )
 }
 
-/** Cuentas del organismo que la persona ve por su puesto en el organigrama. Solo consulta. */
+/** Cuentas del organismo que la persona ve por su puesto, con las operaciones que ese puesto permite. */
 export default function Cargo() {
   const { tick } = useApp()
   const r = useRes('cargo', tick)
   const [sel, setSel] = useState(null)
   const items = r.data?.cuentas || []
   return (
+    <>
     <section className="panel">
       <h2>Cuentas por tu cargo</h2>
-      <p className="muted">Cuentas que puedes consultar por tu puesto. No son tuyas y desde aquí no se opera.</p>
+      <p className="muted">Cuentas que puedes consultar por tu puesto. No son tuyas: lo que puedes hacer depende de tu puesto.</p>
       <ErrorBox error={r.error} onRetry={r.reload} />
       {r.loading && !r.data && <Skel n={3} />}
       {r.data && !items.length && <Empty icon="building" title="No hay cuentas" text="Aparecen cuando tienes un puesto con permisos en una entidad con cuentas en este banco." />}
@@ -58,5 +60,8 @@ export default function Cargo() {
         </Modal>
       )}
     </section>
+    <Gastos />
+    <Nominas />
+    </>
   )
 }
