@@ -11,7 +11,7 @@ export default function Loterias() {
   const r = useRes('loterias', tick)
   const cobro = accounts.filter((a) => kindOf(a.raw) === 'personal')
   const [sel, setSel] = useState(null), [dest, setDest] = useState(''), [cant, setCant] = useState(1), [num, setNum] = useState('')
-  const [busy, setBusy] = useState(false), [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false), [error, setError] = useState(null), [just, setJust] = useState(null)
   const key = useRef({})
   const items = r.data?.loterias || []
   const lot = sel && items.find((l) => l.id === sel)
@@ -23,6 +23,7 @@ export default function Loterias() {
     try { await api('loterias', { method: 'POST', body, idem: key.current.k }); key.current = {}; toast(ok); bumpAll(); r.reload() }
     catch (x) { setError(x) } finally { setBusy(false) }
   }
+  const justificante = async (id) => { setError(null); try { const d = await api(`loterias?justificante=${id}`); setJust(d?.justificante || null) } catch (x) { setError(x) } }
   const comprar = (e) => { e.preventDefault(); enviar({ accion: 'comprar', loteria: lot.id, iban: dest, cantidad: Number(cant), ...(num ? { numero: Number(num) } : {}) }, 'Boletos comprados') }
   const sub = (l) => l.mis_boletos?.length ? `${l.mis_boletos.length} boleto${l.mis_boletos.length > 1 ? 's' : ''} tuyo${l.mis_boletos.length > 1 ? 's' : ''}` : l.impedimento || `Sorteo el ${fmtDate(l.sorteo)} · ${l.disponibles} disponibles`
 
@@ -45,6 +46,7 @@ export default function Loterias() {
         ))}
       </ul>
 
+      {just && <Modal title={just.titulo} onClose={() => setJust(null)}><pre style={{ whiteSpace: 'pre-wrap', font: 'inherit' }}>{just.texto}</pre><p className="muted s">Nº {just.numero}</p></Modal>}
       {lot && (
         <Modal title={lot.nombre} onClose={() => setSel(null)}>
           <p><b>{eur(lot.precio)}</b> por boleto · {lot.organiza}</p>
@@ -57,6 +59,7 @@ export default function Loterias() {
             <ul className="rows">{lot.mis_boletos.map((b) => (
               <li key={b.numero}><div className="row"><span className="row-m"><b>Nº {b.numero}</b>
                 <small>{b.estado === 'reembolsado' ? 'Reembolsado' : !b.premio ? (lot.estado === 'sorteada' ? 'Sin premio' : 'Participa') : b.premio.estado === 'pagado' ? `Premio cobrado: ${eur(b.premio.neto)}` : `Premio: ${eur(b.premio.neto)} (tras ISLG ${eur(b.premio.islg)})`}</small></span>
+                {b.premio?.estado === 'pagado' && <button type="button" className="btn" onClick={() => justificante(b.premio.id)}>Justificante</button>}
                 {b.premio?.estado === 'pendiente' && cobro.length > 0 && can('me:transfer') && <button type="button" className="btn primary" disabled={busy} onClick={() => enviar({ accion: 'cobrar', premio: b.premio.id, iban: dest }, 'Premio ingresado')}>Cobrar</button>}</div></li>))}</ul></>}
           {lot.estado === 'sorteada' && lot.semilla && <p className="muted s">Compromiso publicado: <span className="mono">{lot.compromiso}</span><br />Semilla: <span className="mono">{lot.semilla}</span>. Se puede recalcular: los boletos se ordenan por sha256(semilla:número) y se asignan a los premios en orden.</p>}
           {lot.estado === 'venta' && (lot.impedimento ? <p className="muted">{lot.impedimento}</p>

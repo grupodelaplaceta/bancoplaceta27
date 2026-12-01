@@ -25,7 +25,7 @@ Formato Keep a Changelog; versionado semantico.
 ## [Sin publicar]
 
 ### Añadido
-- Loterías: ver las loterías de tu banco, comprar boletos con una cuenta personal tuya (mayores de 18), ver tus números y cobrar premios con el ISLG ya retenido. Ruta `/api/bank/loterias` → `/api/v1/me/loterias`.
+- Loterías: ver las loterías de tu banco, comprar boletos con una cuenta personal tuya (mayores de 18), ver tus números y cobrar premios con el ISLG ya retenido. Ruta `/api/bank/loterias` → `/api/v1/me/loterias`. Justificante de abono de cada premio cobrado.
 ### Acceso
 - PlacetaID pasa a `https://id27.laplaceta.org`.
 - El acceso vuelve siempre a `https://banco.laplaceta.org/placetaid`, aunque `APP_URL` conserve el dominio anterior.
