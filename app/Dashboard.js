@@ -20,6 +20,7 @@ import Alta from './components/Alta'
 import Console from './components/Console'
 import Org from './components/Org'
 import Budgets from './components/Budgets'
+import Payroll from './components/Payroll'
 import Help from './components/Help'
 import Services from './components/Services'
 import NfcPay from './components/NfcPay'
@@ -40,6 +41,7 @@ const VIEWS = {
   plans:         { slug: 'planes',         label: 'Planes y ayudas', icon: 'gift',   C: Plans },
   org:           { slug: 'organigrama',    label: 'Organigrama',    icon: 'tree',    C: Org,         need: 'op:org_ver' },
   budgets:       { slug: 'presupuestos',   label: 'Presupuestos',   icon: 'pie',     C: Budgets,     need: 'op:pres_ver' },
+  payroll:       { slug: 'nominas',        label: 'Nóminas',        icon: 'users',   C: Payroll },
   ops:           { slug: 'entidad',        label: 'Entidad',        icon: 'users',   C: Console,     need: 'ops' },
   nfc:           { slug: 'nfc',            label: 'Cobrar con NFC', icon: 'nfc',     C: NfcPay,      need: 'op:cargo_crear' },
   services:      { slug: 'productos',      label: 'Productos',      icon: 'wallet',  C: Services },

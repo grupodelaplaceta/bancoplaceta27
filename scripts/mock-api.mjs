@@ -241,6 +241,7 @@ http.createServer(async (req, res) => {
   }
   if (p === 'me/disputas' && req.method === 'GET') return send(res, 200, { disputas })
   if (p === 'me/exportar' && req.method === 'GET') return send(res, 200, { dip: S.dip, cuentas: Object.keys(accounts), solicitudes: requests.length, generado: iso(Date.now()) })
+  if (p === 'me/nominas') { if (!need(req.method === 'GET' ? 'me:read' : 'me:transfer')) return; return req.method === 'GET' ? send(res, 200, { empresas: [], contratos: [], mis_nominas: [], smi: 160, retenciones_desde: '2027-01-01' }) : done(422, { error: { message: 'No disponible en la simulación' } }) }
   if (p === 'me/plans') return send(res, 200, { planes: plans })
   if (p === 'me/contracts' && req.method === 'GET') { if (!need('me:read')) return; return send(res, 200, { contratos }) }
   if (p === 'me/contracts' && req.method === 'POST') { if (!need('me:contratar')) return; const id = crypto.randomUUID(); contratos.push({ id, ...body, recibido: iso(Date.now()) }); return done(201, { contrato: id }) }

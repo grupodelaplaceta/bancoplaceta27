@@ -1,0 +1,117 @@
+'use client'
+import { useState } from 'react'
+import { useRes, api } from '../../lib/client'
+import { eur, fmtDate } from '../../lib/shape'
+import { kindOf } from '../../lib/kinds'
+import { useApp, Skel, ErrorBox, Empty, Icon, Spinner, Modal, Badge } from './ui'
+
+const hoy = () => new Date().toLocaleDateString('sv-SE')
+
+/** Cuenta de empresa activa: su plantilla. Cualquier cuenta: las nóminas que he cobrado. */
+export default function Payroll() {
+  const { accounts, iban, tick, can, toast, bumpAll } = useApp()
+  const cur = accounts.find((a) => a.iban === iban)
+  const empresa = kindOf(cur?.raw) === 'empresa'
+  const r = useRes('nominas', tick)
+  const [modal, setModal] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(null)
+  const contratos = (r.data?.contratos || []).filter((c) => c.empresa_iban === iban)
+  const gestiona = (r.data?.empresas || []).some((e) => e.iban === iban) && can('me:transfer')
+  const mias = r.data?.mis_nominas || []
+  const abrir = (m) => { setError(null); setModal(m) }
+  const enviar = async (body, ok) => {
+    setBusy(true); setError(null)
+    try { await api('nominas', { method: 'POST', body }); setModal(null); toast(ok) }
+    catch (e) { setError(e) }
+    finally { setBusy(false); bumpAll(); r.reload() }
+  }
+  const set = (k) => (e) => setModal((m) => ({ ...m, [k]: e.target.value }))
+
+  return (
+    <>
+      <ErrorBox error={r.error} onRetry={r.reload} />
+      {r.loading && !r.data && <Skel n={3} />}
+      {r.data && empresa && (
+        <section className="panel">
+          <h3>Mis trabajadores</h3>
+          <p className="muted s">Salario mínimo: {eur(r.data.smi)} al mes. Cada nómina se paga sola en su día. Se retienen cotizaciones e IRP desde el {fmtDate(r.data.retenciones_desde)}.</p>
+          {!gestiona && <p className="muted">Solo el titular o cotitular de la cuenta puede gestionar la plantilla.</p>}
+          {gestiona && <div className="sheet-f" style={{ justifyContent: 'flex-start' }}>
+            <button className="btn primary" onClick={() => abrir({ t: 'alta', trabajador_iban: '', bruto: '', inicio: hoy(), dia: '28' })}><Icon n="plus" size={18} />Dar de alta</button>
+          </div>}
+          {gestiona && !contratos.length && <Empty icon="users" title="Sin trabajadores" text="Da de alta a la primera persona con el IBAN de su cuenta personal." />}
+          <ul className="rows">
+            {contratos.map((c) => (
+              <li key={c.id}>
+                <button type="button" className="row" onClick={() => abrir({ t: 'ficha', id: c.id, bruto: String(c.bruto), dia: String(c.dia_pago), motivo: '' })}>
+                  <span className="dot in"><Icon n="users" size={18} /></span>
+                  <span className="row-m"><b>{c.trabajador}</b><small>{c.estado !== 'active' ? 'Baja' : c.aviso ? c.aviso : `Próxima nómina ${fmtDate(c.proximo_pago)}`}</small></span>
+                  <strong className="amt sens">{eur(c.bruto)}</strong>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {r.data && (!empresa || mias.length > 0) && (
+        <section className="panel">
+          <h3>Mis nóminas</h3>
+          {!mias.length && <Empty icon="receipt" title="Todavía no has cobrado nóminas" text="Cuando una empresa te pague, aparecerán aquí." />}
+          <ul className="rows">
+            {mias.map((n, i) => (
+              <li key={i} className="row static">
+                <span className="dot in"><Icon n="receipt" size={18} /></span>
+                <span className="row-m"><b>{n.empresa}</b><small>{fmtDate(n.fecha)} · bruto {eur(n.bruto)} · retenido {eur(Number(n.cotizacion_trabajador) + Number(n.irp))}</small></span>
+                <strong className="amt sens">{eur(n.neto)}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {modal?.t === 'alta' && (
+        <Modal title="Alta de trabajador" onClose={() => setModal(null)}>
+          <form onSubmit={(e) => { e.preventDefault(); enviar({ op: 'alta', empresa_iban: iban, trabajador_iban: modal.trabajador_iban, bruto: modal.bruto, inicio: modal.inicio, dia: modal.dia }, 'Trabajador dado de alta') }}>
+            <label>IBAN personal del trabajador<input className="mono" value={modal.trabajador_iban} onChange={set('trabajador_iban')} required autoComplete="off" spellCheck="false" /></label>
+            <label>Sueldo bruto al mes<input type="number" inputMode="decimal" step="0.01" min="0" value={modal.bruto} onChange={set('bruto')} required /></label>
+            <label>Fecha de inicio<input type="date" value={modal.inicio} onChange={set('inicio')} required /></label>
+            <label>Día de pago (1 a 28)<input type="number" min="1" max="28" value={modal.dia} onChange={set('dia')} required /></label>
+            <ErrorBox error={error} />
+            <div className="sheet-f"><button className="btn primary" disabled={busy}>{busy ? <Spinner /> : 'Dar de alta'}</button></div>
+          </form>
+        </Modal>
+      )}
+      {modal?.t === 'ficha' && (() => {
+        const c = contratos.find((x) => x.id === modal.id)
+        if (!c) return null
+        const k = c.proxima, activo = c.estado === 'active' && gestiona
+        return (
+          <Modal title={c.trabajador} onClose={() => setModal(null)}>
+            <p className="mono s">{c.trabajador_iban}</p>
+            {c.estado !== 'active' && <p><Badge>Baja</Badge> {c.motivo_baja}</p>}
+            {k && <p>Próxima nómina {fmtDate(c.proximo_pago)}: recibe <b>{eur(k.neto)}</b> y a la empresa le cuesta <b>{eur(k.coste_empresa)}</b> (IRP {eur(k.irp)}, cotizaciones {eur(Number(k.cotizacion_trabajador) + Number(k.cotizacion_empresa))}).</p>}
+            {c.aviso && <p role="alert">{c.aviso}</p>}
+            <ErrorBox error={error} />
+            {activo && (
+              <>
+                {c.pagable && (modal.confirmar === 'pagar'
+                  ? <div className="sheet-f"><button className="btn primary" disabled={busy} onClick={() => enviar({ op: 'pagar', contrato: c.id, fecha: c.proximo_pago }, 'Nómina pagada')}>{busy ? <Spinner /> : 'Confirmar pago'}</button></div>
+                  : <div className="sheet-f"><button className="btn primary" onClick={() => setModal({ ...modal, confirmar: 'pagar' })}>Pagar ahora</button></div>)}
+                <label>Sueldo bruto al mes<input type="number" step="0.01" min="0" value={modal.bruto} onChange={set('bruto')} /></label>
+                <label>Día de pago<input type="number" min="1" max="28" value={modal.dia} onChange={set('dia')} /></label>
+                <div className="sheet-f"><button className="btn" disabled={busy} onClick={() => enviar({ op: 'cambiar', contrato: c.id, bruto: modal.bruto, dia: modal.dia }, 'Contrato actualizado')}>Guardar cambios</button></div>
+                <label>Motivo de la baja<input value={modal.motivo} onChange={set('motivo')} maxLength={300} /></label>
+                <div className="sheet-f"><button className="btn" disabled={busy || modal.motivo.trim().length < 5} onClick={() => enviar({ op: 'baja', contrato: c.id, motivo: modal.motivo }, 'Baja registrada')}>Dar de baja</button></div>
+              </>
+            )}
+            {c.nominas.length > 0 && (
+              <>
+                <h4 className="mt">Nóminas pagadas</h4>
+                <ul className="rows">{c.nominas.map((n) => <li key={n.fecha} className="row static"><span className="row-m"><b>{fmtDate(n.fecha)}</b><small>bruto {eur(n.bruto)}</small></span><strong className="amt sens">{eur(n.neto)}</strong></li>)}</ul>
+              </>
+            )}
+          </Modal>
+        )
+      })()}
+    </>
+  )
+}

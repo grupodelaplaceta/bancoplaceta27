@@ -3,6 +3,7 @@ Formato Keep a Changelog; versionado semantico.
 
 ## [Sin publicar]
 ### Contactos y movimientos
+- Nóminas: las empresas dan de alta trabajadores, cambian sueldos, dan bajas y pagan; cada persona ve las nóminas cobradas. Requiere Placeta One 0107.
 - Alta de contactos con comprobación del IBAN, buscador y envío directo. Detalle de movimiento rediseñado, con repetir envío y guardar contacto.
 ### Interfaz móvil
 - Los contratos firmados se archivan en la entidad (`/me/contracts`); en equipos compartidos cada persona ve solo los suyos.
