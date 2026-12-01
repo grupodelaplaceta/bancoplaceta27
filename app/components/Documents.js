@@ -1,6 +1,7 @@
 'use client'
-import { useState } from 'react'
-import { api, store } from '../../lib/client'
+import { useEffect, useState } from 'react'
+import { api, useRes } from '../../lib/client'
+import { locales, sincronizar } from '../../lib/archivo'
 import { list, sortTx, eur, fmtDate, toCSV, download, signed, txTitle, txDate, txRef } from '../../lib/shape'
 import { DocHead, DocFoot } from './DocParts'
 import { useApp, Modal, Icon, ErrorBox, Empty, Tabs, Spinner } from './ui'
@@ -12,13 +13,19 @@ const last12 = () => Array.from({ length: 12 }, (_, i) => { const d = new Date()
 
 export default function Documents() {
   const [tab, setTab] = useState('stmt')
-  const contracts = store.get('pz:contracts', [])
+  const { name } = useApp()
+  const [tick, setTick] = useState(0)
+  useEffect(() => { let vivo = true; sincronizar(name).then(() => vivo && setTick((x) => x + 1)); return () => { vivo = false } }, [name])
+  const remoto = useRes('contracts', tick)
+  const archivados = list(remoto.data, 'contratos').map((c) => ({ id: c.id, remoto: true, title: c.titulo, kind: c.tipo, hash: c.huella, at: c.firmado, client: c.firmante }))
+  const ya = new Set(archivados.map((c) => c.hash + Date.parse(c.at)))
+  const contracts = [...archivados, ...locales(name).filter((c) => !ya.has(c.hash + Date.parse(c.at)))].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
   return (
     <section className="panel">
       <Tabs value={tab} onChange={setTab} items={[['stmt', 'Extractos'], ['rec', 'Recibos y certificados'], ['con', 'Contratos y autorizaciones', contracts.length || 0]]} />
       {tab === 'stmt' && <Statements />}
       {tab === 'rec' && <Receipts />}
-      {tab === 'con' && <Contracts items={contracts} />}
+      {tab === 'con' && <><ErrorBox error={remoto.error} /><Contracts items={contracts} /></>}
     </section>
   )
 }
@@ -71,13 +78,22 @@ function StatementModal({ m, d, iban, cur, onClose }) {
 }
 
 function Contracts({ items }) {
-  const [open, setOpen] = useState(null)
+  const [open, setOpen] = useState(null), [err, setErr] = useState(null)
+  const ver = async (c) => {
+    setErr(null)
+    if (!c.remoto) return setOpen(c)
+    try {
+      const { contrato } = await api(`contracts/${c.id}`)
+      setOpen({ ...c, rows: contrato.datos?.rows || [], clauses: contrato.datos?.clauses?.length ? contrato.datos.clauses : [['Texto', contrato.texto]] })
+    } catch (e) { setErr(e) }
+  }
   if (!items.length) return <Empty icon="doc" title="Aún no has firmado contratos" text="Cuando contrates un producto, programes un pago o autorices un alta, la copia firmada aparecerá aquí." />
   return (
     <>
-      <p className="muted s">Las copias se guardan en este navegador. La huella (SHA-256) y la fecha de aceptación también quedan registradas en tu solicitud en la entidad.</p>
+      <p className="muted s">Tus contratos quedan archivados en la entidad, con su huella (SHA-256) y la fecha de aceptación. Los marcados «pendiente de archivar» solo están en este navegador.</p>
+      <ErrorBox error={err} />
       <ul className="rows">
-        {items.map((c) => <li key={c.id}><button className="row" onClick={() => setOpen(c)}><span className="dot in"><Icon n="doc" size={18} /></span><span className="row-m"><b>{c.title}</b><small>Aceptado {fmtDate(c.at)}</small></span><span className="chipbtn">Ver</span></button></li>)}
+        {items.map((c) => <li key={c.id}><button className="row" onClick={() => ver(c)}><span className="dot in"><Icon n="doc" size={18} /></span><span className="row-m"><b>{c.title}</b><small>Aceptado {fmtDate(c.at)}{!c.remoto && !c.archivado ? ' · pendiente de archivar' : ''}</small></span><span className="chipbtn">Ver</span></button></li>)}
       </ul>
       {open && (
         <Modal title="Documento aceptado" onClose={() => setOpen(null)} wide>

@@ -5,6 +5,7 @@ Formato Keep a Changelog; versionado semantico.
 ### Contactos y movimientos
 - Alta de contactos con comprobación del IBAN, buscador y envío directo. Detalle de movimiento rediseñado, con repetir envío y guardar contacto.
 ### Interfaz móvil
+- Los contratos firmados se archivan en la entidad (`/me/contracts`); en equipos compartidos cada persona ve solo los suyos.
 - Rediseñadas las ventanas de transferir (importe destacado y destinatarios rápidos) y de contratar productos.
 - Nuevo selector de cuenta con saldo en hoja inferior; avisos y «Tus cuentas» más compactos.
 - Acciones rápidas bajo el saldo, transferencias compactas y tienda de diseños en dos columnas con filtros.

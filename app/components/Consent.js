@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { store, newKey } from '../../lib/client'
+import { newKey } from '../../lib/client'
+import { guardarContrato } from '../../lib/archivo'
 import { sha256, fold } from '../../lib/contract'
 import { DocHead, DocFoot } from './DocParts'
 import { useApp, Icon, ErrorBox, Spinner, KV } from './ui'
@@ -18,11 +19,11 @@ export function ContractView({ c }) {
   )
 }
 
-/** Calcula la huella y devuelve { hash, at, proof, save }. `save()` guarda la copia en Documentos (llamar tras el éxito). */
+/** Calcula la huella y devuelve { hash, at, proof, save }. `save()` guarda la copia y la archiva en la entidad (llamar tras el éxito). */
 export async function prepareProof(contract, name, id = newKey()) {
   const hash = await sha256(contract.text), at = new Date().toISOString()
   const proof = `Contrato SHA-256:${hash.slice(0, 16)} aceptado ${at.slice(0, 16)}Z`
-  const save = () => store.set('pz:contracts', [{ id, title: contract.title, rows: contract.rows, clauses: contract.clauses, kind: contract.kind, hash, at, client: name }, ...store.get('pz:contracts', [])].slice(0, 50))
+  const save = () => guardarContrato({ id, title: contract.title, rows: contract.rows, clauses: contract.clauses, text: contract.text, kind: contract.kind, hash, at, client: name })
   return { hash, at, proof, save, id }
 }
 

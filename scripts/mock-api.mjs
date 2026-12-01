@@ -40,6 +40,7 @@ const notifs = [
 const rbu = [{ id: 'rbu1', concepto: 'RBU octubre', importe: 100, estado: 'available', fecha: iso(now - 3 * day) }]
 const plans = [{ id: 'a1d4', tipo: 'installment', principal: 1200, cuotas: 12, estado: 'active', proximo: '2026-11-05', cuotas_pendientes: 9 }]
 const requests = []
+const contratos = []
 const deudas = [
   { id: 'd1', concepto: 'Cuota de comunidad', pendiente: 40, importe: 40, estado: 'pendiente', vencimiento: iso(now + 5 * day), acreedor: 'La Placeta' },
   { id: 'd2', concepto: 'Recibo de agua', pendiente: 0, importe: 18, estado: 'pagada', vencimiento: iso(now - 10 * day), acreedor: 'Aguas' },
@@ -241,6 +242,8 @@ http.createServer(async (req, res) => {
   if (p === 'me/disputas' && req.method === 'GET') return send(res, 200, { disputas })
   if (p === 'me/exportar' && req.method === 'GET') return send(res, 200, { dip: S.dip, cuentas: Object.keys(accounts), solicitudes: requests.length, generado: iso(Date.now()) })
   if (p === 'me/plans') return send(res, 200, { planes: plans })
+  if (p === 'me/contracts' && req.method === 'GET') { if (!need('me:read')) return; return send(res, 200, { contratos }) }
+  if (p === 'me/contracts' && req.method === 'POST') { if (!need('me:contratar')) return; const id = crypto.randomUUID(); contratos.push({ id, ...body, recibido: iso(Date.now()) }); return done(201, { contrato: id }) }
   if (p === 'me/requests' && req.method === 'GET') { if (!need('me:contratar')) return; return send(res, 200, { solicitudes: requests }) }
   if (p === 'me/requests' && req.method === 'POST') { if (!need('me:contratar')) return; const id = crypto.randomUUID(); requests.push({ id, ...body, estado: 'pendiente', creado: iso(Date.now()) }); return done(201, { solicitud: id }) }
 

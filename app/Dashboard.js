@@ -27,6 +27,7 @@ import { soundEnabled, setSound } from '../lib/sound'
 import { useIsApp } from '../lib/appenv'
 import { kindOf, HIDE, OPS_LABEL } from '../lib/kinds'
 import { TransferModal, DetailModal } from './components/Modals'
+import { sincronizar } from '../lib/archivo'
 
 const VIEWS = {
   overview:      { slug: 'inicio',         label: 'Inicio',         icon: 'home',    C: Overview },
@@ -83,6 +84,7 @@ export default function Dashboard({ name }) {
   }, [loadAccounts, loadUnread])
 
   useEffect(() => { store.set('pz:hide', hide) }, [hide])
+  useEffect(() => { sincronizar(name) }, [name]) // archiva en la entidad los contratos que queden solo en este navegador
 
   const bump = useCallback(() => setTick((t) => t + 1), [])
   const bumpAll = useCallback(() => { lastSync.current = Date.now(); setTick((t) => t + 1); loadAccounts(); loadUnread() }, [loadAccounts, loadUnread])
