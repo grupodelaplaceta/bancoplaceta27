@@ -32,7 +32,7 @@ export async function GET(req) {
 
   let d
   try {
-    const res = await fetch('https://placetaid-web-plan2027.vercel.app/api/public/exchange', {
+    const res = await fetch('https://id27.laplaceta.org/api/public/exchange', {
       method: 'POST', headers: { 'content-type': 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(15000),
       body: JSON.stringify({ client_id: process.env.PLACETAID_CLIENT_ID, client_secret: process.env.PLACETAID_CLIENT_SECRET, code: q.get('code'), redirect_uri: base + '/placetaid' }),
     })

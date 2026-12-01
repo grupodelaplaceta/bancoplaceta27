@@ -19,8 +19,8 @@ android {
         versionCode version.getProperty('VERSION_CODE').toInteger()
         versionName version.getProperty('VERSION_NAME')
         // Dominios: se pueden cambiar con -PAPP_URL=https://... -PLOGIN_HOST=...
-        buildConfigField 'String', 'APP_URL', "\"${project.findProperty('APP_URL') ?: 'https://bancoplaceta27.vercel.app'}\""
-        buildConfigField 'String', 'LOGIN_HOST', "\"${project.findProperty('LOGIN_HOST') ?: 'placetaid-web-plan2027.vercel.app'}\""
+        buildConfigField 'String', 'APP_URL', "\"${project.findProperty('APP_URL') ?: 'https://banco.laplaceta.org'}\""
+        buildConfigField 'String', 'LOGIN_HOST', "\"${project.findProperty('LOGIN_HOST') ?: 'id27.laplaceta.org'}\""
     }
 
     buildFeatures { buildConfig true }

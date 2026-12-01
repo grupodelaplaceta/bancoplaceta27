@@ -2,6 +2,9 @@
 Formato Keep a Changelog; versionado semantico.
 
 ## [Sin publicar]
+### Acceso
+- PlacetaID pasa a `https://id27.laplaceta.org`.
+- Dominio del banco: `banco.laplaceta.org`. Android 26.27.2 reconoce los dominios nuevos y los anteriores.
 ### Google Play
 - Enlace a la app en la portada (escritorio y móvil), el pie, las preguntas frecuentes y la banca. No se muestra dentro de la app.
 ### Contactos y movimientos

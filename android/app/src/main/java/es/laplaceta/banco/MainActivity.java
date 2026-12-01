@@ -145,6 +145,8 @@ public class MainActivity extends Activity {
         if (sch == null || host == null) return false;
         if (!"https".equals(sch)) return false;
         if (host.equals(homeHost) || host.equals(BuildConfig.LOGIN_HOST)) return true;
+        // Transición de dominios: se admiten también los anteriores para que el acceso no se rompa durante el cambio.
+        if (host.equals("bancoplaceta27.vercel.app") || host.equals("placetaid-web-plan2027.vercel.app")) return true;
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, u));
         } catch (Exception ignored) {
