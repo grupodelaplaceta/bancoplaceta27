@@ -5,6 +5,7 @@ import { eur, fmtDate } from '../../lib/shape'
 import { kindOf } from '../../lib/kinds'
 import { useApp, Skel, ErrorBox, Empty, Icon, Spinner, Modal, Badge } from './ui'
 
+const MES = (p) => (p ? new Date(p + '-01T12:00:00').toLocaleDateString('es-ES', { month: 'long' }) : 'este mes')
 const hoy = () => new Date().toLocaleDateString('sv-SE')
 
 /** Cuenta de empresa activa: su plantilla. Cualquier cuenta: las nóminas que he cobrado. */
@@ -38,7 +39,7 @@ export default function Payroll({ cuenta } = {}) {
           <p className="muted s">Salario mínimo: {eur(r.data.smi)} al mes. Cada nómina se paga sola en su día. Se retienen cotizaciones e IRP desde el {fmtDate(r.data.retenciones_desde)}.</p>
           {!gestiona && <p className="muted">Solo el titular o cotitular de la cuenta puede gestionar la plantilla.</p>}
           {gestiona && <div className="sheet-f" style={{ justifyContent: 'flex-start' }}>
-            <button className="btn primary" onClick={() => abrir({ t: 'alta', trabajador_iban: '', bruto: '', inicio: hoy(), dia: '28' })}><Icon n="plus" size={18} />Dar de alta</button>
+            <button className="btn primary" onClick={() => abrir({ t: 'alta', trabajador_iban: '', bruto: '', inicio: hoy(), dia: '5' })}><Icon n="plus" size={18} />Dar de alta</button>
           </div>}
           {gestiona && !contratos.length && <Empty icon="users" title="Sin trabajadores" text="Da de alta a la primera persona con el IBAN de su cuenta personal." />}
           <ul className="rows">
@@ -46,7 +47,7 @@ export default function Payroll({ cuenta } = {}) {
               <li key={c.id}>
                 <button type="button" className="row" onClick={() => abrir({ t: 'ficha', id: c.id, bruto: String(c.bruto), dia: String(c.dia_pago), motivo: '' })}>
                   <span className="dot in"><Icon n="users" size={18} /></span>
-                  <span className="row-m"><b>{c.trabajador}</b><small>{c.estado !== 'active' ? 'Baja' : c.aviso ? c.aviso : `Próxima nómina ${fmtDate(c.proximo_pago)}`}</small></span>
+                  <span className="row-m"><b>{c.trabajador}</b><small>{c.estado !== 'active' ? 'Baja' : c.aviso ? c.aviso : `Nómina de ${MES(c.periodo_proximo)} · se paga el ${fmtDate(c.proximo_pago)}`}</small></span>
                   <strong className="amt sens">{eur(c.bruto)}</strong>
                 </button>
               </li>
@@ -76,7 +77,7 @@ export default function Payroll({ cuenta } = {}) {
             <label>IBAN personal del trabajador<input className="mono" value={modal.trabajador_iban} onChange={set('trabajador_iban')} required autoComplete="off" spellCheck="false" /></label>
             <label>Sueldo bruto al mes<input type="number" inputMode="decimal" step="0.01" min="0" value={modal.bruto} onChange={set('bruto')} required /></label>
             <label>Fecha de inicio<input type="date" value={modal.inicio} onChange={set('inicio')} required /></label>
-            <label>Día de pago (1 a 28)<input type="number" min="1" max="28" value={modal.dia} onChange={set('dia')} required /></label>
+            <p className="muted s">Se paga el día 5 de cada mes, el del mes siguiente al trabajado.</p>
             <ErrorBox error={error} />
             <div className="sheet-f"><button className="btn primary" disabled={busy}>{busy ? <Spinner /> : 'Dar de alta'}</button></div>
           </form>
@@ -99,8 +100,8 @@ export default function Payroll({ cuenta } = {}) {
                   ? <div className="sheet-f"><button className="btn primary" disabled={busy} onClick={() => enviar({ op: 'pagar', contrato: c.id, fecha: c.proximo_pago }, 'Nómina pagada')}>{busy ? <Spinner /> : 'Confirmar pago'}</button></div>
                   : <div className="sheet-f"><button className="btn primary" onClick={() => setModal({ ...modal, confirmar: 'pagar' })}>Pagar ahora</button></div>)}
                 <label>Sueldo bruto al mes<input type="number" step="0.01" min="0" value={modal.bruto} onChange={set('bruto')} /></label>
-                <label>Día de pago<input type="number" min="1" max="28" value={modal.dia} onChange={set('dia')} /></label>
-                <div className="sheet-f"><button className="btn" disabled={busy} onClick={() => enviar({ op: 'cambiar', contrato: c.id, bruto: modal.bruto, dia: modal.dia }, 'Contrato actualizado')}>Guardar cambios</button></div>
+                <p className="muted s">Día de pago: el 5 de cada mes.</p>
+                <div className="sheet-f"><button className="btn" disabled={busy} onClick={() => enviar({ op: 'cambiar', contrato: c.id, bruto: modal.bruto }, 'Contrato actualizado')}>Guardar cambios</button></div>
                 <label>Motivo de la baja<input value={modal.motivo} onChange={set('motivo')} maxLength={300} /></label>
                 <div className="sheet-f"><button className="btn" disabled={busy || modal.motivo.trim().length < 5} onClick={() => enviar({ op: 'baja', contrato: c.id, motivo: modal.motivo }, 'Baja registrada')}>Dar de baja</button></div>
               </>

@@ -1,6 +1,9 @@
 # Changelog
 Formato Keep a Changelog; versionado semantico.
 
+## Día de pago por defecto
+- Al dar de alta a un trabajador el día de pago propuesto es el 5.
+
 ## «Por tu cargo» rediseñado
 - Resumen con cifras, pestañas (Cuentas, Gastos, Nóminas, Presupuesto, Organigrama, Plantilla), tarjetas de cuenta, barras de presupuesto y estados con etiquetas.
 
