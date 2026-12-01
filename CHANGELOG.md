@@ -23,6 +23,9 @@ Formato Keep a Changelog; versionado semantico.
 - Sección «Bonos»: ver los publicados, solicitarlos y consultar su estado. Requiere Placeta One 0109.
 
 ## [Sin publicar]
+
+### Añadido
+- Loterías: ver las loterías de tu banco, comprar boletos con una cuenta personal tuya (mayores de 18), ver tus números y cobrar premios con el ISLG ya retenido. Ruta `/api/bank/loterias` → `/api/v1/me/loterias`.
 ### Acceso
 - PlacetaID pasa a `https://id27.laplaceta.org`.
 - El acceso vuelve siempre a `https://banco.laplaceta.org/placetaid`, aunque `APP_URL` conserve el dominio anterior.

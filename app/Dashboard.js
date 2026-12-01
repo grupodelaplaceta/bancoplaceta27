@@ -23,6 +23,7 @@ import Org from './components/Org'
 import Budgets from './components/Budgets'
 import Payroll from './components/Payroll'
 import Bonos from './components/Bonos'
+import Loterias from './components/Loterias'
 import Cargo from './components/Cargo'
 import Help from './components/Help'
 import Services from './components/Services'
@@ -44,6 +45,7 @@ const VIEWS = {
   plans:         { slug: 'planes',         label: 'Planes y ayudas', icon: 'gift',   C: Plans },
   cargo:         { slug: 'cargo',          label: 'Por tu cargo',   icon: 'building', C: Cargo, need: 'cargo' },
   bonos:         { slug: 'bonos',          label: 'Bonos',          icon: 'gift',    C: Bonos },
+  loterias:      { slug: 'loterias',       label: 'Loterías',       icon: 'gift',    C: Loterias },
   org:           { slug: 'organigrama',    label: 'Organigrama',    icon: 'tree',    C: Org,         need: 'op:org_ver' },
   budgets:       { slug: 'presupuestos',   label: 'Presupuestos',   icon: 'pie',     C: Budgets,     need: 'op:pres_ver' },
   payroll:       { slug: 'nominas',        label: 'Nóminas',        icon: 'users',   C: Payroll },

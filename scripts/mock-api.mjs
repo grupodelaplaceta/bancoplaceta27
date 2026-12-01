@@ -253,6 +253,11 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET') return send(res, 200, { bonos: [{ id: '00000000-0000-4000-8000-000000000001', entidad: 'Administración (simulada)', nombre: 'Bono de bienvenida', descripcion: 'Para nuevos clientes.', importe: 50, desde: '2026-01-01', hasta: '2099-12-31', aprobacion: 'automatica', estado: 'publicado', impedimento: null, solicitud: null }] })
     return done(422, { error: { message: 'No disponible en la simulación' } })
   }
+  if (p === 'me/loterias') {
+    if (!need(req.method === 'GET' ? 'me:read' : 'me:transfer')) return
+    if (req.method === 'GET') return send(res, 200, { edad_verificada: true, loterias: [{ id: '00000000-0000-4000-8000-000000000002', codigo: 'LOT-2027-001', nombre: 'Lotería de prueba', descripcion: 'Simulada.', organiza: 'Administración (simulada)', precio: 10, desde: '2026-01-01', hasta: '2099-12-31', sorteo: '2099-12-31', estado: 'venta', disponibles: 900, compromiso: 'abc', semilla: null, impedimento: null, mis_boletos: [], premios: [{ nombre: 'Premio mayor', ganadores: 1, premio_bruto: 1000, islg: 210, premio_neto: 790 }] }] })
+    return done(422, { error: { message: 'No disponible en la simulación' } })
+  }
   if (p === 'me/plans') return send(res, 200, { planes: plans })
   if (p === 'me/contracts' && req.method === 'GET') { if (!need('me:read')) return; return send(res, 200, { contratos }) }
   if (p === 'me/contracts' && req.method === 'POST') { if (!need('me:contratar')) return; const id = crypto.randomUUID(); contratos.push({ id, ...body, recibido: iso(Date.now()) }); return done(201, { contrato: id }) }
