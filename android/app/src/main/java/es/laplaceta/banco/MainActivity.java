@@ -101,7 +101,26 @@ public class MainActivity extends Activity {
         cm.setAcceptThirdPartyCookies(web, false);
 
         web.addJavascriptInterface(new Bridge(), "PlacetaApp");
+        s.setSupportMultipleWindows(true);
+        s.setJavaScriptCanOpenWindowsAutomatically(true);
         web.setWebChromeClient(new WebChromeClient() {
+            // window.open / target="_blank": se abre en esta misma ventana, nunca en el navegador.
+            @Override
+            public boolean onCreateWindow(WebView v, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
+                WebView tmp = new WebView(MainActivity.this);
+                tmp.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public boolean shouldOverrideUrlLoading(WebView t, WebResourceRequest r) {
+                        Uri u = r.getUrl();
+                        if (stayInApp(web, u, false, isUserGesture)) web.loadUrl(u.toString());
+                        return true;
+                    }
+                });
+                ((WebView.WebViewTransport) resultMsg.obj).setWebView(tmp);
+                resultMsg.sendToTarget();
+                return true;
+            }
+
             // Selector de archivos (subida del logo). Solo en páginas de nuestro backend.
             @Override
             public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> cb, FileChooserParams params) {
@@ -127,7 +146,7 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                return !isAllowed(r.getUrl());
+                return !stayInApp(v, r.getUrl(), r.isRedirect(), r.hasGesture());
             }
 
             @Override
@@ -139,6 +158,25 @@ public class MainActivity extends Activity {
         if (b != null) web.restoreState(b); else web.loadUrl(HOME);
     }
 
+    /**
+     * Todo el acceso con PlacetaID ocurre dentro de la app. Solo se sale a otra app (Chrome, correo, teléfono…) cuando la persona
+     * toca un enlace a un sitio ajeno desde una página nuestra. Las redirecciones, y cualquier paso del inicio de sesión
+     * (PlacetaID, proveedores de identidad), se quedan en la app: así la sesión se abre aquí y no en el navegador.
+     */
+    private boolean stayInApp(WebView v, Uri u, boolean redirect, boolean gesture) {
+        String sch = u.getScheme(), host = u.getHost();
+        if ("mailto".equals(sch) || "tel".equals(sch) || "sms".equals(sch)) { openExternal(u); return false; }
+        if (!"https".equals(sch) || host == null) return false; // intent:, market:, http: … no se abren
+        if (isAllowed(u)) return true;
+        if (redirect || !gesture || !trusted) return true; // flujo de acceso (PlacetaID y proveedores): se queda en la app
+        openExternal(u); // enlace pulsado en nuestra web hacia un sitio ajeno
+        return false;
+    }
+
+    private void openExternal(Uri u) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
+    }
+
     /** Dentro de la app: tu backend y PlacetaID. Todo lo demás se abre fuera. */
     private boolean isAllowed(Uri u) {
         String sch = u.getScheme(), host = u.getHost();
@@ -147,10 +185,6 @@ public class MainActivity extends Activity {
         if (host.equals(homeHost) || host.equals(BuildConfig.LOGIN_HOST)) return true;
         // Transición de dominios: se admiten también los anteriores para que el acceso no se rompa durante el cambio.
         if (host.equals("bancoplaceta27.vercel.app") || host.equals("placetaid-web-plan2027.vercel.app")) return true;
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, u));
-        } catch (Exception ignored) {
-        }
         return false;
     }
 

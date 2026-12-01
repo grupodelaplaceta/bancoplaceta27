@@ -1,6 +1,12 @@
 # Changelog
 Formato Keep a Changelog; versionado semantico.
 
+## App Android: el inicio de sesión se queda en la app
+- Las redirecciones y los pasos de PlacetaID (y de sus proveedores) se abren dentro de la app; `window.open` y `target="_blank"` cargan en la misma ventana. Solo se sale a otra app al pulsar un enlace a un sitio ajeno desde nuestra web, o `mailto:`/`tel:`. Hay que generar y publicar una APK nueva.
+
+## Sesión de 7 días
+- La sesión del banco dura 7 días y el token de Placeta se renueva solo en el servidor.
+
 ## Alta de trabajador por DIP
 - Se puede indicar el DIP del trabajador; si la cuenta tiene varios titulares es obligatorio. Requiere Placeta One 0114.
 
