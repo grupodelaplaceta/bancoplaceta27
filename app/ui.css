@@ -250,3 +250,15 @@
 .lt-body{display:grid;gap:2px;padding:0 4px 4px;min-width:0}
 .lt-body b{overflow-wrap:anywhere}
 .lt-body small{color:var(--muted,#6b6585)}
+
+/* Catálogo: el décimo dentro del cuadrado 1:1 */
+.lt-img>img.lt-tk,.lt-img>.lt-tk{position:absolute;inset:auto;object-fit:fill;left:6%;width:88%;top:50%;transform:translateY(-52%) rotate(-3deg);height:auto;aspect-ratio:1600/940;border-radius:14px;box-shadow:0 14px 28px -10px rgba(0,0,0,.55);transition:transform .25s}
+.lt-card:hover .lt-tk,.lt-card:hover img.lt-tk{transform:translateY(-52%) rotate(-1deg) scale(1.03)}
+/* Detalle */
+.dc-big{margin:2px 0 6px;box-shadow:0 14px 34px -14px rgba(0,0,0,.5)}.dc-note{margin:0 0 10px;text-align:center}
+.buy-qty{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0}
+.stepper{display:inline-flex;align-items:center;gap:6px;background:var(--bg-2,#f1eefb);border-radius:999px;padding:4px}
+.stepper output{min-width:2ch;text-align:center;font-weight:800;font-size:1.1rem}
+.stepper .icon-btn{width:38px;height:38px;border-radius:50%;font-size:1.3rem;line-height:1;background:#fff}
+.buy-total{display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 2px;font-size:1.05rem}.buy-total b{font-size:1.5rem}
+.btn.big{width:100%;padding:14px 18px;font-size:1.05rem}
