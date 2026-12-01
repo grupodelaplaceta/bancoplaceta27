@@ -70,8 +70,8 @@ export default function Dashboard({ name }) {
   const [hayCargo, setHayCargo] = useState(false)
   useEffect(() => {
     // Quien ya es titular de la cuenta de su entidad no la ve «por cargo», pero sí puede tener gastos o nóminas.
-    Promise.all(['cargo', 'cargo/gastos', 'cargo/nominas'].map((p) => api(p).catch(() => null)))
-      .then(([c, g, n]) => setHayCargo(!!(c?.cuentas?.length || g?.gastos?.length || g?.unidades?.length || n?.nominas?.length)))
+    Promise.all(['cargo', 'cargo/gastos', 'cargo/nominas', 'cargo/gestion'].map((p) => api(p).catch(() => null)))
+      .then(([c, g, n, m]) => setHayCargo(!!(c?.cuentas?.length || g?.gastos?.length || g?.unidades?.length || n?.nominas?.length || m?.entidades?.length)))
   }, [tick])
 
   const toast = useCallback((m) => { setToastMsg(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToastMsg(''), 3200) }, [])

@@ -1,6 +1,9 @@
 # Changelog
 Formato Keep a Changelog; versionado semantico.
 
+## Gestión por tu cargo
+- Presupuestos, sueldos, organigrama y plantilla de empresa según los permisos del puesto. Requiere Placeta One 0112.
+
 ## Operar por tu cargo
 - Gastos (proponer, aprobar, rechazar, pagar) y pago de nóminas según los permisos del puesto. Requiere Placeta One 0111.
 

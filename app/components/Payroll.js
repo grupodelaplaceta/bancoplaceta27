@@ -8,10 +8,12 @@ import { useApp, Skel, ErrorBox, Empty, Icon, Spinner, Modal, Badge } from './ui
 const hoy = () => new Date().toLocaleDateString('sv-SE')
 
 /** Cuenta de empresa activa: su plantilla. Cualquier cuenta: las nóminas que he cobrado. */
-export default function Payroll() {
-  const { accounts, iban, tick, can, toast, bumpAll } = useApp()
+export default function Payroll({ cuenta } = {}) {
+  const { accounts, iban: elegida, tick, can, toast, bumpAll } = useApp()
+  // Con `cuenta` se gestiona la plantilla de una entidad por cargo, aunque no sea una cuenta propia.
+  const iban = cuenta || elegida
   const cur = accounts.find((a) => a.iban === iban)
-  const empresa = kindOf(cur?.raw) === 'empresa'
+  const empresa = !!cuenta || kindOf(cur?.raw) === 'empresa'
   const r = useRes('nominas', tick)
   const [modal, setModal] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(null)
   const contratos = (r.data?.contratos || []).filter((c) => c.empresa_iban === iban)
@@ -52,7 +54,7 @@ export default function Payroll() {
           </ul>
         </section>
       )}
-      {r.data && (!empresa || mias.length > 0) && (
+      {r.data && !cuenta && (!empresa || mias.length > 0) && (
         <section className="panel">
           <h3>Mis nóminas</h3>
           {!mias.length && <Empty icon="receipt" title="Todavía no has cobrado nóminas" text="Cuando una empresa te pague, aparecerán aquí." />}

@@ -4,6 +4,7 @@ import { useRes } from '../../lib/client'
 import { eur, fmtDate } from '../../lib/shape'
 import { useApp, Skel, ErrorBox, Empty, Icon, Modal } from './ui'
 import { Gastos, Nominas } from './CargoOps'
+import CargoGestion from './CargoGestion'
 
 function Movimientos({ iban }) {
   const r = useRes(`cargo/${iban}/movimientos`)
@@ -62,6 +63,7 @@ export default function Cargo() {
     </section>
     <Gastos />
     <Nominas />
+    <CargoGestion />
     </>
   )
 }
