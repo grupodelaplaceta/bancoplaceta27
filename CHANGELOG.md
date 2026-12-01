@@ -3,6 +3,7 @@ Formato Keep a Changelog; versionado semantico.
 
 ## [Sin publicar]
 ### Interfaz móvil
+- Rediseñadas las ventanas de transferir (importe destacado y destinatarios rápidos) y de contratar productos.
 - Nuevo selector de cuenta con saldo en hoja inferior; avisos y «Tus cuentas» más compactos.
 - Acciones rápidas bajo el saldo, transferencias compactas y tienda de diseños en dos columnas con filtros.
 - Dentro de la app no se ofrece instalarla.

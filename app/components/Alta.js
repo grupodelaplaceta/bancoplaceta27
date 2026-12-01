@@ -73,24 +73,23 @@ export default function Alta({ mode = 'producto', onClose }) {
   const items = [...(can('me:contratar') ? [PERSONAL, LOAN] : []), ...cat.items]
   const shown = items.filter((p) => filter === 'todo' || productKind(p) === filter)
   const count = (k) => (k === 'todo' ? items.length : items.filter((p) => productKind(p) === k).length)
-  const title = { choose: 'Contratar un producto', data: kind === 'prestamo' ? 'Solicitar un préstamo' : 'Datos de la contratación', contract: 'Contrato', done: 'Todo listo' }[step]
+  const title = { choose: 'Contratar', data: kind === 'prestamo' ? 'Solicitar un préstamo' : 'Datos de la contratación', contract: 'Contrato', done: 'Todo listo' }[step]
 
   return (
     <Modal title={title} onClose={onClose} wide>
       {step === 'choose' && (
         <>
-          <p className="muted">Cuentas, tarjetas, préstamos y demás productos, en una sola lista. Antes de nada verás todos los datos y el contrato.{accounts.length ? ` Ahora tienes ${accounts.length} ${accounts.length === 1 ? 'cuenta' : 'cuentas'}.` : ''}</p>
-          <div className="chips" role="tablist" aria-label="Tipo de producto">
+          <div className="chips pfilters" role="tablist" aria-label="Tipo de producto">
             {FILTERS.filter(([k]) => k === 'todo' || count(k) > 0).map(([k, l]) => <button key={k} role="tab" aria-selected={filter === k} className={'chipbtn' + (filter === k ? ' on' : '')} onClick={() => setFilter(k)}>{l}<b>{count(k)}</b></button>)}
           </div>
-          <ul className="rows">
+          <ul className="plist">
             {shown.map((p, i) => {
               const k = productKind(p)
               return (
-                <li key={p.id || p.codigo || p.code || (p.std ? 'std' : p.loan ? 'loan' : i)}><button className="row" onClick={() => pickProduct(p)}>
-                  <span className="dot in"><Icon n={ICON[k]} size={18} /></span>
-                  <span className="row-m"><b>{pname(p)}</b><small>{KIND_NAME[k]} · {pick(p, ['descripcion', 'description'], p.std ? '' : 'Requiere aprobación de la entidad')}</small></span>
-                  <span className="chipbtn">{p.std ? 'Abrir ya' : 'Solicitar'}</span>
+                <li key={p.id || p.codigo || p.code || (p.std ? 'std' : p.loan ? 'loan' : i)}><button type="button" className={'pitem k-' + k} onClick={() => pickProduct(p)}>
+                  <span className="pitem-i" aria-hidden="true"><Icon n={ICON[k]} size={20} /></span>
+                  <span className="pitem-t"><b>{pname(p)}</b><small>{pick(p, ['descripcion', 'description'], 'Requiere aprobación de la entidad')}</small><i className={p.std ? 'now' : ''}>{p.std ? 'Al momento' : KIND_NAME[k] + ' · con aprobación'}</i></span>
+                  <Icon n="right" size={18} />
                 </button></li>
               )
             })}
@@ -98,6 +97,7 @@ export default function Alta({ mode = 'producto', onClose }) {
           {cat.loading && <Skel n={2} />}
           {!cat.loading && !cat.error && !shown.length && <p className="notice">Tu entidad no tiene productos de este tipo a la venta ahora mismo.</p>}
           <ErrorBox error={cat.error} />
+          <p className="muted s pnote">Antes de enviar verás todos los datos y el contrato.</p>
         </>
       )}
 

@@ -69,23 +69,29 @@ export function TransferModal({ preset, onClose }) {
   return (
     <Modal title={step === 'sending' ? 'Enviando' : step === 'rejected' ? 'No se ha enviado' : step === 'pending' ? 'Sin confirmar' : step === 'done' ? (sched ? 'Transferencia programada' : 'Transferencia enviada') : step === 'confirm' ? 'Confirma los datos' : sched ? 'Programar transferencia' : 'Nueva transferencia'} onClose={onClose}>
       {step === 'form' && (
-        <form onSubmit={(e) => { e.preventDefault(); if (!problem) setStep('confirm') }}>
+        <form className="tform" onSubmit={(e) => { e.preventDefault(); if (!problem) setStep('confirm') }}>
           <div className="seg" role="tablist" aria-label="Cuándo">
             <button type="button" role="tab" aria-selected={!sched} className={!sched ? 'on' : ''} onClick={() => setSched(false)}>Ahora</button>
             <button type="button" role="tab" aria-selected={sched} className={sched ? 'on' : ''} onClick={() => setSched(true)}>Programar</button>
           </div>
+          <div className="tamount">
+            <label htmlFor="t-amount" className="sr">Importe (Pz)</label>
+            <div><input id="t-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" size={Math.max(4, amount.length)} autoComplete="off" /><span aria-hidden="true">Pz</span></div>
+            {a && <small className="muted">Disponible: <b className="sens">{eur(a.available, a.currency)}</b></small>}
+          </div>
           <label>Desde
-            <select value={from} onChange={(e) => setFrom(e.target.value)}>{accounts.map((x) => <option key={x.iban} value={x.iban}>{x.name} · {x.iban} · {eur(x.available, x.currency)}</option>)}</select>
+            <select value={from} onChange={(e) => setFrom(e.target.value)}>{accounts.map((x) => <option key={x.iban} value={x.iban}>{x.name} · {x.iban}</option>)}</select>
           </label>
-          <label>IBAN de destino
-            <input value={to} onChange={(e) => setTo(e.target.value)} list="dest-list" placeholder="PZ-0001-0003" autoComplete="off" spellCheck="false" className="mono" />
+          <label>Para
+            <input value={to} onChange={(e) => setTo(e.target.value)} list="dest-list" placeholder="IBAN: PZ-0001-0003" autoComplete="off" spellCheck="false" className="mono" />
             <datalist id="dest-list">{[...benef.map((b) => b.iban), ...mine.map((x) => x.iban)].map((i) => <option key={i} value={i} />)}</datalist>
           </label>
           {look && !look.error && <p className={'lookup ' + (look.existe ? 'ok' : 'no')}>{look.existe ? `✓ Cuenta encontrada${look.titular ? ' · titular ' + look.titular : ''}${look.entidad ? ' · entidad ' + look.entidad : ''}` : 'No existe ninguna cuenta con ese IBAN.'}</p>}
-          {(!!benef.length || !!mine.length) && !to && <div className="chips">{[...mine.map((x) => ['Mía', x.iban]), ...benef.map((b) => [b.alias || '', b.iban])].slice(0, 6).map(([t, i]) => <button type="button" className="chipbtn" key={i} onClick={() => setTo(i)}>{t && <b>{t}</b>}{i}</button>)}</div>}
-          <label>Importe (Pz)
-            <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" className="big-in" />
-          </label>
+          {(!!benef.length || !!mine.length) && !to && (
+            <div className="tpeople" role="group" aria-label="Destinatarios rápidos">
+              {[...benef.map((b) => [b.alias || b.iban, b.iban]), ...mine.map((x) => [x.name, x.iban])].slice(0, 10).map(([t, i]) => <button type="button" key={i} onClick={() => setTo(i)} title={i}><span className="avatar" aria-hidden="true">{String(t).slice(0, 1).toUpperCase()}</span><small>{t}</small></button>)}
+            </div>
+          )}
           <label>Concepto <small className="muted">(opcional)</small>
             <input value={memo} onChange={(e) => setMemo(e.target.value)} maxLength={140} placeholder="Ej. Para el viaje" />
           </label>
@@ -99,7 +105,7 @@ export function TransferModal({ preset, onClose }) {
           {save && <label>Nombre <small className="muted">(opcional)</small><input value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={40} placeholder="Ej. Ana" /></label>}
           <ErrorBox error={err} />
           {problem && (to || amount) && <p className="hint">{problem}</p>}
-          <div className="sheet-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={!!problem}>Revisar</button></div>
+          <div className="sheet-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={!!problem}>{n > 0 ? `Revisar ${eur(n, a?.currency)}` : 'Revisar'}</button></div>
         </form>
       )}
       {step === 'confirm' && (
