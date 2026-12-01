@@ -39,7 +39,7 @@ export default function Payroll({ cuenta } = {}) {
           <p className="muted s">Salario mínimo: {eur(r.data.smi)} al mes. Cada nómina se paga sola en su día. Se retienen cotizaciones e IRP desde el {fmtDate(r.data.retenciones_desde)}.</p>
           {!gestiona && <p className="muted">Solo el titular o cotitular de la cuenta puede gestionar la plantilla.</p>}
           {gestiona && <div className="sheet-f" style={{ justifyContent: 'flex-start' }}>
-            <button className="btn primary" onClick={() => abrir({ t: 'alta', trabajador_iban: '', bruto: '', inicio: hoy(), dia: '5' })}><Icon n="plus" size={18} />Dar de alta</button>
+            <button className="btn primary" onClick={() => abrir({ t: 'alta', trabajador_iban: '', trabajador_dip: '', bruto: '', inicio: hoy(), dia: '5' })}><Icon n="plus" size={18} />Dar de alta</button>
           </div>}
           {gestiona && !contratos.length && <Empty icon="users" title="Sin trabajadores" text="Da de alta a la primera persona con el IBAN de su cuenta personal." />}
           <ul className="rows">
@@ -73,8 +73,9 @@ export default function Payroll({ cuenta } = {}) {
 
       {modal?.t === 'alta' && (
         <Modal title="Alta de trabajador" onClose={() => setModal(null)}>
-          <form onSubmit={(e) => { e.preventDefault(); enviar({ op: 'alta', empresa_iban: iban, trabajador_iban: modal.trabajador_iban, bruto: modal.bruto, inicio: modal.inicio, dia: modal.dia }, 'Trabajador dado de alta') }}>
+          <form onSubmit={(e) => { e.preventDefault(); enviar({ op: 'alta', empresa_iban: iban, trabajador_iban: modal.trabajador_iban, trabajador_dip: modal.trabajador_dip, bruto: modal.bruto, inicio: modal.inicio, dia: modal.dia }, 'Trabajador dado de alta') }}>
             <label>IBAN personal del trabajador<input className="mono" value={modal.trabajador_iban} onChange={set('trabajador_iban')} required autoComplete="off" spellCheck="false" /></label>
+            <label>DIP del trabajador <small className="muted">(obligatorio si la cuenta tiene varios titulares)</small><input className="mono" value={modal.trabajador_dip} onChange={set('trabajador_dip')} autoComplete="off" spellCheck="false" /></label>
             <label>Sueldo bruto al mes<input type="number" inputMode="decimal" step="0.01" min="0" value={modal.bruto} onChange={set('bruto')} required /></label>
             <label>Fecha de inicio<input type="date" value={modal.inicio} onChange={set('inicio')} required /></label>
             <p className="muted s">Se paga el día 5 de cada mes, el del mes siguiente al trabajado.</p>

@@ -1,6 +1,9 @@
 # Changelog
 Formato Keep a Changelog; versionado semantico.
 
+## Alta de trabajador por DIP
+- Se puede indicar el DIP del trabajador; si la cuenta tiene varios titulares es obligatorio. Requiere Placeta One 0114.
+
 ## Día de pago por defecto
 - Al dar de alta a un trabajador el día de pago propuesto es el 5.
 
