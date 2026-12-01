@@ -126,7 +126,7 @@ export const Empty = ({ icon = 'info', title, text, children }) => (
 export function CopyBtn({ text, label = 'Copiar', done = 'Copiado' }) {
   const [ok, setOk] = useState(false)
   return (
-    <button className="chipbtn" onClick={() => { navigator.clipboard?.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 1600) }).catch(() => {}) }}>
+    <button type="button" className="chipbtn" aria-label={label.trim() ? undefined : ok ? 'Copiado' : 'Copiar'} onClick={() => { navigator.clipboard?.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 1600) }).catch(() => {}) }}>
       <Icon n={ok ? 'check' : 'copy'} size={14} />{ok ? done : label}
     </button>
   )

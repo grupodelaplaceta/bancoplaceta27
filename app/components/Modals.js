@@ -1,9 +1,10 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { api, useRes, newKey } from '../../lib/client'
-import { list, pick, eur, facts, signed, txTitle, parseAmount } from '../../lib/shape'
+import { list, pick, eur, facts, signed, txTitle, txDate, fmtDateTime, parseAmount } from '../../lib/shape'
+import { isIban, normIban } from '../../lib/validate'
 import { DocHead, DocFoot } from './DocParts'
-import { useApp, Modal, Icon, ErrorBox, Spinner, CopyBtn, KV } from './ui'
+import { useApp, Modal, Icon, ErrorBox, Spinner, CopyBtn, KV, Badge } from './ui'
 import { PayStatus } from './PayStatus'
 import { SignCircle } from './Sign'
 import Consent from './Consent'
@@ -19,7 +20,7 @@ export function TransferModal({ preset, onClose }) {
   const benef = list(ben.data, 'beneficiarios')
   const [from, setFrom] = useState(preset?.from || cur || accounts[0]?.iban)
   const [to, setTo] = useState(preset?.to || '')
-  const [amount, setAmount] = useState(''), [memo, setMemo] = useState(''), [save, setSave] = useState(false), [alias, setAlias] = useState('')
+  const [amount, setAmount] = useState(preset?.amount || ''), [memo, setMemo] = useState(preset?.memo || ''), [save, setSave] = useState(false), [alias, setAlias] = useState('')
   const [sched, setSched] = useState(!!preset?.schedule)
   const [when, setWhen] = useState(() => localInput(new Date(Date.now() + 864e5))), [every, setEvery] = useState('')
   const [step, setStep] = useState('form'), [busy, setBusy] = useState(false), [err, setErr] = useState(null), [res, setRes] = useState(null)
@@ -88,7 +89,7 @@ export function TransferModal({ preset, onClose }) {
           </label>
           {look && !look.error && <p className={'lookup ' + (look.existe ? 'ok' : 'no')}>{look.existe ? `✓ Cuenta encontrada${look.titular ? ' · titular ' + look.titular : ''}${look.entidad ? ' · entidad ' + look.entidad : ''}` : 'No existe ninguna cuenta con ese IBAN.'}</p>}
           {(!!benef.length || !!mine.length) && !to && (
-            <div className="tpeople" role="group" aria-label="Destinatarios rápidos">
+            <div className="tpeople" role="group" aria-label="Contactos rápidos">
               {[...benef.map((b) => [b.alias || b.iban, b.iban]), ...mine.map((x) => [x.name, x.iban])].slice(0, 10).map(([t, i]) => <button type="button" key={i} onClick={() => setTo(i)} title={i}><span className="avatar" aria-hidden="true">{String(t).slice(0, 1).toUpperCase()}</span><small>{t}</small></button>)}
             </div>
           )}
@@ -101,7 +102,7 @@ export function TransferModal({ preset, onClose }) {
               <label>Repetir cada (días) <small className="muted">(vacío = una vez)</small><input type="number" min="1" max="366" value={every} onChange={(e) => setEvery(e.target.value)} placeholder="30" /></label>
             </div>
           )}
-          {!benef.some((b) => b.iban === dest) && <label className="check"><input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />Guardar este destinatario</label>}
+          {!benef.some((b) => b.iban === dest) && <label className="check"><input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />Guardar en contactos</label>}
           {save && <label>Nombre <small className="muted">(opcional)</small><input value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={40} placeholder="Ej. Ana" /></label>}
           <ErrorBox error={err} />
           {problem && (to || amount) && <p className="hint">{problem}</p>}
@@ -152,20 +153,77 @@ export function TransferModal({ preset, onClose }) {
 
 /* ---------- Detalle genérico (movimiento, previsión, aviso) ---------- */
 export function DetailModal({ title, item, onClose }) {
-  const { iban } = useApp()
   const isTx = title === 'Movimiento' || title === 'Previsión'
-  const n = isTx ? signed(item, iban) : null
+  if (isTx) return <TxDetail title={title} item={item} onClose={onClose} />
   return (
     <Modal title={title} onClose={onClose}>
       <div className="print-area">
-        <DocHead title={title} sub={iban} />
-        {isTx && <div className="confirm-amt">{n < 0 ? '' : '+'}{eur(n, item.moneda || item.currency)}<small>{txTitle(item)}</small></div>}
-        <KV rows={facts(item, isTx ? ['importe', 'concepto', 'descripcion'] : [], item.moneda || 'PZ')} />
+        <DocHead title={title} />
+        <KV rows={facts(item, [], item.moneda || 'PZ')} />
         <DocFoot />
-        </div>
+      </div>
       <div className="sheet-f no-print">
         <button className="btn" onClick={() => window.print()}><Icon n="print" size={18} />Imprimir</button>
         <button className="btn primary" onClick={onClose}>Cerrar</button>
+      </div>
+    </Modal>
+  )
+}
+
+const FROM = ['desde_iban', 'from_iban', 'origen'], TO = ['hacia_iban', 'to_iban', 'destino']
+const SHOWN = ['direccion', 'sentido', 'contraparte_iban', 'importe', 'amount', 'concepto', 'descripcion', 'estado', 'status', 'fecha', 'moneda', 'currency', ...FROM, ...TO]
+
+function TxDetail({ title, item, onClose }) {
+  const { iban, accounts, can, openTransfer, tick, bump, toast } = useApp()
+  const ben = useRes('beneficiaries', tick)
+  const contacts = list(ben.data, 'beneficiarios')
+  const n = signed(item, iban), out = n < 0, cur = item.moneda || item.currency
+  const from = String(pick(item, FROM, '') || ''), to = String(pick(item, TO, '') || '')
+  const cp = String(item.contraparte || '') // la API puede enviar solo «contraparte»: vale si es un IBAN
+  const other = normIban((out ? to : from) || (/^[A-Z]{2}-?\d/i.test(cp) ? cp : ''))
+  const known = (i) => accounts.find((a) => normIban(a.iban) === normIban(i))?.name || contacts.find((b) => normIban(b.iban) === normIban(i))?.alias
+  const otherOk = isIban(other) && other !== normIban(iban)
+  const canSave = otherOk && can('me:transfer') && ben.data && !known(other)
+  const [naming, setNaming] = useState(false), [alias, setAlias] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(null), [key, setKey] = useState(newKey)
+  const save = async (e) => {
+    e.preventDefault(); if (!alias.trim()) return; setBusy(true); setErr(null)
+    try { await api('beneficiaries', { method: 'POST', body: { alias: alias.trim(), iban: other }, idem: key }); setNaming(false); toast('Contacto guardado'); bump() }
+    catch (x) { if (x.definitive) setKey(newKey()); setErr(x) } finally { setBusy(false) }
+  }
+  const when = txDate(item), status = pick(item, ['estado', 'status'])
+  const memo = pick(item, ['concepto', 'descripcion'], '')
+  const party = (i) => <span className="tx-party">{known(i) && <b>{known(i)}</b>}<span className="mono">{i}</span></span>
+  const rows = [
+    ...(when ? [['Fecha', fmtDateTime(when)]] : []),
+    ...(from ? [['De', party(from)]] : []),
+    ...(to ? [['Para', party(to)]] : []),
+    ...(memo && memo !== txTitle(item) ? [['Concepto', memo]] : []),
+    ...facts(item, SHOWN, cur || 'PZ').map(([k, v, raw]) => [k, /^(id|ref|referencia|transaccion|hash)$/.test(raw) ? <span className="tx-ref"><span className="mono">{v}</span><CopyBtn text={v} label=" " done=" " /></span> : v]),
+  ]
+  return (
+    <Modal title={title} onClose={onClose}>
+      <div className="print-area txd">
+        <DocHead title={title} sub={iban} screen={false} />
+        <div className="txd-h">
+          <span className={'dot ' + (out ? 'out' : 'in')} aria-hidden="true"><Icon n={out ? 'up' : 'down'} size={20} /></span>
+          <strong className={'sens ' + (out ? 'neg' : 'pos')}>{out ? '' : '+'}{eur(n, cur)}</strong>
+          <b>{txTitle(item)}</b>
+          {status ? <Badge s={status} /> : <small className="muted">{out ? 'Salida de dinero' : 'Entrada de dinero'}</small>}
+        </div>
+        <KV rows={rows} />
+        <DocFoot screen={false} />
+      </div>
+      {naming && (
+        <form className="cform no-print" onSubmit={save}>
+          <label>Nombre del contacto<input value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={40} placeholder="Ej. Ana" autoFocus /></label>
+          <ErrorBox error={err} />
+          <div className="cform-a"><button type="button" className="btn" onClick={() => setNaming(false)}>Cancelar</button><button className="btn primary" disabled={busy || !alias.trim()}>{busy ? <Spinner /> : 'Guardar'}</button></div>
+        </form>
+      )}
+      <div className="txd-a no-print">
+        {title === 'Movimiento' && otherOk && can('me:transfer') && <button type="button" className="primary" onClick={() => openTransfer(out ? { to: other, amount: Math.abs(n).toFixed(2).replace('.', ','), memo: String(memo).slice(0, 140) } : { to: other })}><Icon n="send" size={18} /><span>{out ? 'Repetir' : 'Enviar dinero'}</span></button>}
+        {canSave && !naming && <button type="button" onClick={() => setNaming(true)}><Icon n="users" size={18} /><span>Guardar contacto</span></button>}
+        <button type="button" onClick={() => window.print()}><Icon n="print" size={18} /><span>Imprimir</span></button>
       </div>
     </Modal>
   )

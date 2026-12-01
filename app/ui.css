@@ -165,3 +165,33 @@
 .pitem-t i{align-self:flex-start;font-style:normal;font-size:11px;font-weight:700;color:var(--mut)}
 .pitem-t i.now{background:var(--ok-soft);color:var(--ok);border-radius:99px;padding:1px 8px}
 .pnote{text-align:center;margin:12px 0 0}
+
+/* Contactos */
+.contacts{display:flex;flex-direction:column;gap:8px}
+.cadd{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:10px;border:1.5px dashed var(--line);border-radius:14px;background:none;color:var(--brand);font:inherit;font-weight:700;cursor:pointer}
+.cadd:hover{border-color:var(--brand)}
+.cform{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.cform label{margin:0}.cform input{margin-top:4px}
+.cform .lookup{margin:0;font-size:12px}.cform p{margin:0}
+.cform-a{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+.contacts .csend{color:var(--brand)}
+/* Detalle de un movimiento */
+.txd-h{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:4px 0 12px}
+.txd-h strong{font-family:var(--display);font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1.15}
+.txd-h strong.pos{color:var(--ok)}
+.txd .kv dd{min-width:0;overflow-wrap:anywhere}
+.tx-party{display:inline-flex;flex-direction:column;align-items:flex-end}
+.tx-party .mono{font-size:13px}
+.tx-ref{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.sheet .txd-a{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:14px}
+.txd-a button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.txd-a button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.sheet .cform{margin-top:12px}
+.cform-a .btn{padding-inline:8px;white-space:nowrap;min-width:0}
+.txd .kv>div{padding-block:7px;align-items:center}
+.txd .kv dd{font-size:14px}
+.tx-ref{flex-wrap:nowrap!important}
+.tx-ref .mono{font-size:12px}
+.tx-ref .chipbtn{flex-shrink:0;padding:6px 9px;min-height:0}
+.txd-h{padding-bottom:6px!important}
+.sheet .txd-a{position:sticky;bottom:0;background:var(--surface);padding-top:8px}

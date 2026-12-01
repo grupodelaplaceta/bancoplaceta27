@@ -2,6 +2,8 @@
 Formato Keep a Changelog; versionado semantico.
 
 ## [Sin publicar]
+### Contactos y movimientos
+- Alta de contactos con comprobación del IBAN, buscador y envío directo. Detalle de movimiento rediseñado, con repetir envío y guardar contacto.
 ### Interfaz móvil
 - Rediseñadas las ventanas de transferir (importe destacado y destinatarios rápidos) y de contratar productos.
 - Nuevo selector de cuenta con saldo en hoja inferior; avisos y «Tus cuentas» más compactos.
