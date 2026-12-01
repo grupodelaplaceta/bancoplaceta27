@@ -1,4 +1,5 @@
 'use client'
+import { PLAY_URL } from '../../lib/store'
 import { useMemo } from 'react'
 import { useRes } from '../../lib/client'
 import { list, sortTx, signed, txDate, toDate, eur, account, greeting } from '../../lib/shape'
@@ -115,7 +116,7 @@ export default function Overview() {
           <div className="tip"><span className="tip-i"><Icon n="shield" size={22} /></span><b>Pagos que nunca se duplican</b><p>Si se corta la conexión, vuelve a pulsar enviar: el banco reconoce la operación y no la cobra dos veces.</p></div>
           <div className="tip"><span className="tip-i"><Icon n="eye" size={22} /></span><b>Modo discreto</b><p>Pulsa el ojo de la parte superior para ocultar saldos cuando haya alguien mirando tu pantalla.</p></div>
           <div className="tip"><span className="tip-i"><Icon n="bell" size={22} /></span><b>Avisos al momento</b><p>Cada ingreso o cargo en tus cuentas aparece en Avisos, sin tener que buscarlo.</p></div>
-          {!isApp && <div className="tip dark"><span className="tip-i"><Icon n="download" size={22} /></span><b>Llévala en el móvil</b><p>Instala La Placeta y ábrela a pantalla completa, como una app, desde tu pantalla de inicio.</p></div>}
+          {!isApp && <div className="tip dark"><span className="tip-i"><Icon n="download" size={22} /></span><b>Llévala en el móvil</b><p>La app para Android ya está disponible.</p><a className="btn" href={PLAY_URL} target="_blank" rel="noopener noreferrer">Google Play</a></div>}
         </div>
       </section>
     </div>

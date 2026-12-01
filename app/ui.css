@@ -195,3 +195,10 @@
 .tx-ref .chipbtn{flex-shrink:0;padding:6px 9px;min-height:0}
 .txd-h{padding-bottom:6px!important}
 .sheet .txd-a{position:sticky;bottom:0;background:var(--surface);padding-top:8px}
+
+/* Enlace a Google Play */
+.play-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.tip.dark a.btn{align-self:flex-start;width:auto;margin-top:10px;background:#fff;color:#1F0F5C}
+.ah-play{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:24px;background:#1F0F5C;color:#fff;text-decoration:none}
+.ah-play>span{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:#4B0096;flex:none}
+.ah-play div{flex:1}.ah-play b,.ah-play small{display:block}.ah-play small{color:#DDD8F3}

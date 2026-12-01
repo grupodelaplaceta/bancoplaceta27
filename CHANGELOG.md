@@ -2,6 +2,8 @@
 Formato Keep a Changelog; versionado semantico.
 
 ## [Sin publicar]
+### Google Play
+- Enlace a la app en la portada (escritorio y móvil), el pie, las preguntas frecuentes y la banca. No se muestra dentro de la app.
 ### Contactos y movimientos
 - Nóminas: las empresas dan de alta trabajadores, cambian sueldos, dan bajas y pagan; cada persona ve las nóminas cobradas. Requiere Placeta One 0107.
 - Alta de contactos con comprobación del IBAN, buscador y envío directo. Detalle de movimiento rediseñado, con repetir envío y guardar contacto.

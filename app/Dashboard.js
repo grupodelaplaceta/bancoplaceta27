@@ -1,4 +1,5 @@
 'use client'
+import { PLAY_URL } from '../lib/store'
 import { Brand, Mark } from './components/Brand'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, store } from '../lib/client'
@@ -190,7 +191,7 @@ export default function Dashboard({ name }) {
             <div><h4>Tu banca</h4><a href="#/transferencias">Transferencias</a><a href="#/tarjetas">Tarjetas</a><a href="#/documentos">Documentos</a><a href="#/productos">Productos</a></div>
             <div><h4>Seguridad</h4><p>Conexión cifrada</p><p>Operaciones sin duplicados</p><a href="#/seguridad">Revisar mi seguridad</a></div>
             <div><h4>Ayuda</h4><a href="#/ayuda">Centro de ayuda</a><a href="/legal/terminos">Términos y condiciones</a><a href="/legal/privacidad">Privacidad</a></div>
-            <div><h4>Cuenta</h4><a href="#/avisos">Avisos</a><form method="post" action="/api/auth/logout"><button className="link-btn">Cerrar sesión</button></form></div>
+            <div><h4>Cuenta</h4><a href="#/avisos">Avisos</a>{!isApp && <a href={PLAY_URL} target="_blank" rel="noopener noreferrer">App en Google Play</a>}<form method="post" action="/api/auth/logout"><button className="link-btn">Cerrar sesión</button></form></div>
             <div className="copy">© {new Date().getFullYear()} Banca La Placeta · Operada sobre Placeta One</div>
           </footer>
         </div>
@@ -223,6 +224,7 @@ export default function Dashboard({ name }) {
             <ul className="rows">
               {nav.filter(([k]) => !mobileMain.includes(k)).map(([k, v]) => <li key={k}><button className="row" onClick={() => go(k)}><span className="dot in"><Icon n={v.icon} size={18} /></span><span className="row-m"><b>{lab(k)}</b>{k === 'notifications' && unread > 0 && <small>{unread} sin leer</small>}</span></button></li>)}
               <li><button className="row" onClick={() => { setSound(!snd); setSnd(!snd) }}><span className="dot in"><Icon n={snd ? 'volume' : 'volumeoff'} size={18} /></span><span className="row-m"><b>Sonidos</b><small>{snd ? 'Activados' : 'Silenciados'}</small></span></button></li>
+              {!isApp && <li><a className="row" href={PLAY_URL} target="_blank" rel="noopener noreferrer"><span className="dot in"><Icon n="phone" size={18} /></span><span className="row-m"><b>App para Android</b><small>Disponible en Google Play</small></span></a></li>}
               {installable && <li><button className="row" onClick={install}><span className="dot in"><Icon n="download" size={18} /></span><span className="row-m"><b>Instalar app</b><small>Pantalla completa, sin barra del navegador</small></span></button></li>}
               <li><form method="post" action="/api/auth/logout"><button className="row"><span className="dot out"><Icon n="logout" size={18} /></span><span className="row-m"><b>Salir</b><small>{name}</small></span></button></form></li>
             </ul>
