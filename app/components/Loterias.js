@@ -69,17 +69,24 @@ export default function Loterias() {
       <ErrorBox error={r.error} onRetry={r.reload} />
       {r.loading && !r.data && <Skel n={3} />}
       {r.data && !items.length && <Empty icon="gift" title="No hay loterías ahora mismo" text="Cuando se abra una venta aparecerá aquí." />}
-      <ul className="rows">
-        {items.map((l) => (
-          <li key={l.id}>
-            <button type="button" className="row" onClick={() => abrir(l)}>
-              <span className="dot in"><Icon n="gift" size={18} /></span>
-              <span className="row-m"><b>{l.nombre}</b><small>{l.estado === 'sorteada' ? 'Sorteada' : l.estado === 'cancelada' ? 'Cancelada' : sub(l)}</small></span>
-              <strong className="amt">{eur(l.precio)}</strong>
+      <div className="lt-grid">
+        {items.map((l) => {
+          const d = l.diseno || {}
+          const c1 = HEX.test(d.color1 || '') ? d.color1 : '#4B2FA6', c2 = HEX.test(d.color2 || '') ? d.color2 : '#2E1C73'
+          const foto = imgOk(d.foto) ? d.foto : null, logo = imgOk(d.logo) ? d.logo : null
+          const fin = l.estado === 'sorteada' ? 'Sorteada' : l.estado === 'cancelada' ? 'Cancelada' : null
+          return (
+            <button type="button" key={l.id} className="lt-card" onClick={() => abrir(l)}>
+              <span className="lt-img" style={{ background: `linear-gradient(145deg, ${c1}, ${c2})` }}>
+                {foto ? <img src={foto} alt="" loading="lazy" /> : logo ? <img className="lt-logo" src={logo} alt="" loading="lazy" /> : <Icon n="gift" size={44} />}
+                <span className="lt-price">{eur(l.precio)}</span>
+                {fin && <span className="lt-chip">{fin}</span>}
+              </span>
+              <span className="lt-body"><b>{l.nombre}</b><small>{l.organiza}</small><small>{sub(l)}</small></span>
             </button>
-          </li>
-        ))}
-      </ul>
+          )
+        })}
+      </div>
 
       {just && <Modal title={just.titulo} onClose={() => setJust(null)}><pre style={{ whiteSpace: 'pre-wrap', font: 'inherit' }}>{just.texto}</pre><p className="muted s">Nº {just.numero}</p>{just.pdf && <button type="button" className="btn" onClick={bajarPdf}>Descargar PDF oficial</button>}</Modal>}
       {lot && (

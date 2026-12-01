@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import crypto from 'crypto'
+import { renovar } from '../../../../lib/login'
 import { readSession, sameOrigin, seal } from '../../../../lib/session'
 import { upstream } from '../../../../lib/upstream'
 import { list } from '../../../../lib/shape'
@@ -15,7 +16,8 @@ const isOff = (st) => /susp|block|bloq|cancel|expir|caduc/i.test(String(st || ''
 // Emite un token NFC de un solo uso para una tarjeta del usuario (solo si es suya y está activa).
 // El móvil lo entrega al terminal por NFC (ver NfcPayService en la app Android); el terminal lo valida en /api/nfc/verify.
 export async function POST(req) {
-  const s = readSession((n) => req.cookies.get(n)?.value)
+  let s = readSession((n) => req.cookies.get(n)?.value)
+  if (s) s = await renovar(s)
   if (!s) return J(401, { error: { message: 'Sesión caducada.' } })
   if (!sameOrigin(req)) return J(403, { error: { message: 'Origen no permitido.' } })
   if (!hit('nfc:' + s.uid, 20, 60_000).ok) return J(429, { error: { message: 'Demasiados intentos. Espera un momento.' } })

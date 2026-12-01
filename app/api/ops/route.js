@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { renovar } from '../../../lib/login'
 import { readSession, sameOrigin } from '../../../lib/session'
 import { upstream, errMsg, UPSTREAM } from '../../../lib/upstream'
 import { OPS, catalogoPublico, construir, kindsOf, GRUPOS_EMPRESA } from '../../../lib/ops'
@@ -14,7 +15,8 @@ const bad = (status, message) => J(status, { error: { message } })
 
 // Gestión de la cuenta activa (?iban=…). Solo el titular o cotitular de esa cuenta; las funciones dependen de su tipo.
 export async function GET(req) {
-  const s = readSession((n) => req.cookies.get(n)?.value)
+  let s = readSession((n) => req.cookies.get(n)?.value)
+  if (s) s = await renovar(s)
   if (!s) return bad(401, 'Sesión caducada.')
   const c = await contexto(s, req.nextUrl.searchParams.get('iban'))
   // Sin gestión (cuenta personal, o no eres titular/cotitular) no es un error: se responde 200 vacío para no ensuciar la consola.
@@ -27,7 +29,8 @@ export async function GET(req) {
 // Ejecuta una operación de la lista blanca. Body: { op, iban, valores }. Idempotency-Key si la operación la exige.
 export async function POST(req) {
   const get = (n) => req.cookies.get(n)?.value
-  const s = readSession(get)
+  let s = readSession(get)
+  if (s) s = await renovar(s)
   if (!s) return bad(401, 'Sesión caducada.')
   if (!sameOrigin(req)) return bad(403, 'Origen no permitido.')
 

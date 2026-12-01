@@ -4,6 +4,7 @@ import { upstream } from '../../../../lib/upstream'
 import { matchRule, ALLOWED_QS } from '../../../../lib/routes'
 import { SANITIZE } from '../../../../lib/body'
 import { isIdemKey, isSegment } from '../../../../lib/validate'
+import { renovar, guardar } from '../../../../lib/login'
 import { hit } from '../../../../lib/ratelimit'
 
 export const dynamic = 'force-dynamic'
@@ -14,7 +15,9 @@ const bad = (status, message, headers) => J(status, { error: { message } }, head
 // El navegador llama a /api/bank/<ruta>; aquí se valida y se reenvía a /api/v1/me/<ruta> con el token del usuario.
 // El banco decide qué cuentas son suyas: aquí no hace falta (ni se puede) tocar datos de otros.
 async function handle(req, { params }) {
-  const s = readSession((n) => req.cookies.get(n)?.value)
+  let s = readSession((n) => req.cookies.get(n)?.value)
+  if (!s) return bad(401, 'Tu sesión ha caducado. Vuelve a entrar con PlacetaID.')
+  s = await renovar(s) // el token de Placeta dura minutos; la sesión del banco, 7 días
   if (!s) return bad(401, 'Tu sesión ha caducado. Vuelve a entrar con PlacetaID.')
   const method = req.method
   if (method !== 'GET' && !sameOrigin(req)) return bad(403, 'Origen no permitido.')
@@ -53,10 +56,12 @@ async function handle(req, { params }) {
   const qs = new URLSearchParams()
   for (const k of ALLOWED_QS) { const v = req.nextUrl.searchParams.get(k); if (v && v.length <= 64) qs.set(k, v) }
   const up = rule.up === '' ? 'me' : 'me/' + path
-  const r = await upstream(up, { method, body, idem, token: s.tok, search: qs.size ? '?' + qs : '' })
+  let r = await upstream(up, { method, body, idem, token: s.tok, search: qs.size ? '?' + qs : '' })
+  if (r.status === 401 && !s.renovada && method === 'GET') { const n = await renovar(s, true); if (n) { s = n; r = await upstream(up, { method, body, idem, token: s.tok, search: qs.size ? '?' + qs : '' }) } } // token revocado: se abre otro
   const headers = r.retryAfter ? { 'retry-after': r.retryAfter } : {}
   if (r.replay) headers['idempotent-replay'] = r.replay
   const res = J(r.status, r.json, headers)
+  if (s.renovada && r.status !== 401) guardar(res, s)
   if (r.status === 401) res.cookies.delete('sess') // token caducado o revocado: que el cliente vuelva a entrar
   return res
 }
