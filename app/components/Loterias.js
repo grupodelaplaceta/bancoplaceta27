@@ -21,7 +21,7 @@ function opcionesDecimo(lot, b) {
     premio: gana ? eur(b.premio.neto) : '', revelacion: !revelado && lot.revelacion ? fmtDate(lot.revelacion) : '',
     estilo: b.estado === 'reembolsado' ? 'refund' : gana ? 'win' : pierde ? 'lose' : 'normal',
     color1: HEX.test(d.color1 || '') ? d.color1 : undefined, color2: HEX.test(d.color2 || '') ? d.color2 : undefined,
-    logo: imgOk(d.logo) ? d.logo : null, foto: imgOk(d.foto) ? d.foto : null, patrocinadores: (d.patrocinadores || []).filter((p) => imgOk(p.logo)).slice(0, 6),
+    tinte: HEX.test(d.logos_tinte || '') ? d.logos_tinte : undefined, logo: imgOk(d.logo) ? d.logo : null, foto: imgOk(d.foto) ? d.foto : null, patrocinadores: (d.patrocinadores || []).filter((p) => imgOk(p.logo)).slice(0, 6),
   }
 }
 /** Décimo: la imagen de 1600 × 940 px (la misma que se descarga). */
@@ -57,7 +57,8 @@ export default function Loterias() {
     try { await api('loterias', { method: 'POST', body, idem: key.current.k }); key.current = {}; toast(ok); bumpAll(); r.reload() }
     catch (x) { setError(x) } finally { setBusy(false) }
   }
-  const justificante = async (id) => { setError(null); try { const d = await api(`loterias?justificante=${id}`); setJust(d?.justificante || null) } catch (x) { setError(x) } }
+  const justificante = async (id) => { setError(null); try { const d = await api(`loterias?justificante=${id}&formato=pdf`); setJust(d?.justificante ? { ...d.justificante, pdf: d.pdf } : null) } catch (x) { setError(x) } }
+  const bajarPdf = () => { if (!just?.pdf) return; const bin = atob(just.pdf), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/pdf' })); a.download = `${just.numero}.pdf`; a.click() }
   const comprar = (e) => { e.preventDefault(); enviar({ accion: 'comprar', loteria: lot.id, iban: dest, cantidad: Number(cant), ...(num ? { numero: Number(num) } : {}) }, 'Boletos comprados') }
   const sub = (l) => l.mis_boletos?.length ? `${l.mis_boletos.length} boleto${l.mis_boletos.length > 1 ? 's' : ''} tuyo${l.mis_boletos.length > 1 ? 's' : ''}` : l.impedimento || `Sorteo el ${fmtDate(l.sorteo)} · ${l.disponibles} disponibles`
 
@@ -80,7 +81,7 @@ export default function Loterias() {
         ))}
       </ul>
 
-      {just && <Modal title={just.titulo} onClose={() => setJust(null)}><pre style={{ whiteSpace: 'pre-wrap', font: 'inherit' }}>{just.texto}</pre><p className="muted s">Nº {just.numero}</p></Modal>}
+      {just && <Modal title={just.titulo} onClose={() => setJust(null)}><pre style={{ whiteSpace: 'pre-wrap', font: 'inherit' }}>{just.texto}</pre><p className="muted s">Nº {just.numero}</p>{just.pdf && <button type="button" className="btn" onClick={bajarPdf}>Descargar PDF oficial</button>}</Modal>}
       {lot && (
         <Modal title={lot.nombre} onClose={() => setSel(null)}>
           {imgOk(lot.diseno?.foto) && <img className="dc-hero" src={lot.diseno.foto} alt="" />}
