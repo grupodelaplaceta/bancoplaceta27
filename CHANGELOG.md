@@ -8,6 +8,7 @@ Formato Keep a Changelog; versionado semantico.
 - Acciones rápidas bajo el saldo, transferencias compactas y tienda de diseños en dos columnas con filtros.
 - Dentro de la app no se ofrece instalarla.
 ### Corregido
+- Las cuentas y tarjetas contratadas se muestran como dadas de alta cuando la entidad las activa al firmar; el contrato lo indica.
 - Acceso: se leen los datos de identidad de `claims` (formato actual de PlacetaID) y se exige `login_correct`.
 - Acceso: si PlacetaID no envía identificador propio, se usa el DIP que él mismo entrega. Se registran solo los nombres de campos cuando falta.
 ### Textos legales

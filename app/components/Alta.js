@@ -62,7 +62,9 @@ export default function Alta({ mode = 'producto', onClose }) {
           : kind === 'tarjeta'
             ? { tipo: 'cuenta', product_id: product.id ?? product.codigo, motivo: `Tarjeta: ${pname(product).slice(0, 40)} (${code(product)}) para ${cuenta} · ${proof.proof}` }
             : { tipo: 'cuenta', product_id: product.id ?? product.codigo, motivo: `${KIND_NAME[kind]}: ${pname(product).slice(0, 50)} (${code(product)}) · ${proof.proof}` }
-        await api('requests', { method: 'POST', body, idem: key.current }); msg = { pending: true }
+        const d = await api('requests', { method: 'POST', body, idem: key.current })
+        // La entidad da de alta cuentas y tarjetas al firmar; si no puede, queda pendiente.
+        msg = d?.alta?.estado === 'aprobada' ? { open: d.alta.cuenta, alta: true } : { pending: true }
       }
       proof.save() // copia del contrato aceptado, disponible en Documentos
       bumpAll(); setDone({ ...msg, kind }); setStep('done')
@@ -135,7 +137,7 @@ export default function Alta({ mode = 'producto', onClose }) {
 
       {step === 'done' && (
         <>
-          <div className="done"><span className="done-i"><Icon n="check" size={30} /></span><b>{done?.pending ? 'Solicitud enviada' : 'Cuenta abierta'}</b><span className="muted">{done?.pending ? 'Queda pendiente hasta que la entidad la resuelva. Puedes seguirla en Planes y ayudas → Solicitudes. Tienes una copia del contrato en Documentos.' : 'Ya puedes usarla. Tienes una copia del contrato en Documentos.'}</span></div>
+          <div className="done"><span className="done-i"><Icon n="check" size={30} /></span><b>{done?.pending ? 'Solicitud enviada' : done?.kind === 'tarjeta' ? 'Tarjeta dada de alta' : 'Cuenta abierta'}</b><span className="muted">{done?.pending ? 'Queda pendiente hasta que la entidad la resuelva. Puedes seguirla en Planes y ayudas → Solicitudes. Tienes una copia del contrato en Documentos.' : 'Ya puedes usarla. Tienes una copia del contrato en Documentos.'}</span></div>
           <div className="sheet-f"><button className="btn primary" onClick={onClose}>Listo</button></div>
         </>
       )}
