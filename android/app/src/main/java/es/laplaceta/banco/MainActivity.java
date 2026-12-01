@@ -184,7 +184,8 @@ public class MainActivity extends Activity {
         if (!"https".equals(sch)) return false;
         if (host.equals(homeHost) || host.equals(BuildConfig.LOGIN_HOST)) return true;
         // Transición de dominios: se admiten también los anteriores para que el acceso no se rompa durante el cambio.
-        if (host.equals("bancoplaceta27.vercel.app") || host.equals("placetaid-web-plan2027.vercel.app")) return true;
+        if (host.equals("bancoplaceta27.vercel.app") || host.equals("placetaid-web-plan2027.vercel.app")
+                || host.equals("banco.laplaceta.org") || host.equals("id27.laplaceta.org")) return true;
         return false;
     }
 
