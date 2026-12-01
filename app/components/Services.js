@@ -14,6 +14,7 @@ export default function Services() {
   const hasOp = (id) => ops.some((o) => o.id === id)
   const more = [
     { i: 'cash', t: 'Mis deudas', d: 'Paga total o parcialmente y reclama.', run: () => go('plans', { tab: 'debts' }), help: 'deudas' },
+    { i: 'gift', t: 'Solicitar bonos', d: 'Bono de bienvenida y otras ayudas publicadas.', run: () => go('bonos'), help: 'solicitar-bono' },
     { i: 'gift', t: 'Bonos de la RBU', d: 'Reclama bonos y mira el saldo de tu tarjeta prepago.', run: () => go('plans', { tab: 'rbu' }), help: 'solicitar-bono' },
     { i: 'building', t: 'Subvenciones y ayudas', d: hasOp('solicitud_crear') ? 'Presenta una solicitud a una convocatoria.' : 'Mira cómo pedirlas y consulta tus solicitudes.', run: () => (hasOp('solicitud_crear') ? go('ops') : go('plans', { tab: 'req' })), help: 'solicitar-subvencion' },
     { i: 'brush', t: 'Diseños de tarjeta', d: 'Tienda de diseños y cómo aplicarlos.', run: () => go('cards', { tab: 'shop' }), help: 'comprar-diseno' },

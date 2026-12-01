@@ -145,6 +145,8 @@ http.createServer(async (req, res) => {
   if (p === 'me/sessions' && req.method === 'DELETE') { if (!need('me:seguridad')) return; let n = 0; for (const k of [...sessions.keys()]) if (k !== token) { sessions.delete(k); n++ } return send(res, 200, { cerradas: n }) }
   if (p === 'sessions' && req.method === 'DELETE') { sessions.delete(token); return send(res, 200, { revocada: true }) }
 
+  if (p === 'me/cargo' && req.method === 'GET') return send(res, 200, { cuentas: [{ iban: 'PZ-0001-0900', nombre: 'Cuenta de Cultura', tipo: 'business', entidad: 'Administración Demo', unidad: 'Cultura', cargo: 'Dirección · Cultura', saldo: 5200, disponible: 5200 }] })
+  if (p === 'me/cargo/PZ-0001-0900/movimientos') return send(res, 200, { movimientos: [{ id: 1, fecha: '2026-11-20T10:00:00Z', sentido: 'credit', importe: 5200, tipo: 'transfer', memo: 'Dotación' }], siguiente: 1 })
   if (p === 'me/accounts' && req.method === 'GET') return send(res, 200, { cuentas: Object.values(accounts).map(view) })
   if (p === 'me/accounts' && req.method === 'POST') {
     if (!need('me:contratar')) return
@@ -242,6 +244,11 @@ http.createServer(async (req, res) => {
   if (p === 'me/disputas' && req.method === 'GET') return send(res, 200, { disputas })
   if (p === 'me/exportar' && req.method === 'GET') return send(res, 200, { dip: S.dip, cuentas: Object.keys(accounts), solicitudes: requests.length, generado: iso(Date.now()) })
   if (p === 'me/nominas') { if (!need(req.method === 'GET' ? 'me:read' : 'me:transfer')) return; return req.method === 'GET' ? send(res, 200, { empresas: [], contratos: [], mis_nominas: [], smi: 160, retenciones_desde: '2027-01-01' }) : done(422, { error: { message: 'No disponible en la simulación' } }) }
+  if (p === 'me/bonos') {
+    if (!need(req.method === 'GET' ? 'me:read' : 'me:transfer')) return
+    if (req.method === 'GET') return send(res, 200, { bonos: [{ id: '00000000-0000-4000-8000-000000000001', entidad: 'Administración (simulada)', nombre: 'Bono de bienvenida', descripcion: 'Para nuevos clientes.', importe: 50, desde: '2026-01-01', hasta: '2099-12-31', aprobacion: 'automatica', estado: 'publicado', impedimento: null, solicitud: null }] })
+    return done(422, { error: { message: 'No disponible en la simulación' } })
+  }
   if (p === 'me/plans') return send(res, 200, { planes: plans })
   if (p === 'me/contracts' && req.method === 'GET') { if (!need('me:read')) return; return send(res, 200, { contratos }) }
   if (p === 'me/contracts' && req.method === 'POST') { if (!need('me:contratar')) return; const id = crypto.randomUUID(); contratos.push({ id, ...body, recibido: iso(Date.now()) }); return done(201, { contrato: id }) }

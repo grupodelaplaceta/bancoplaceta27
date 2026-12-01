@@ -22,6 +22,8 @@ import Console from './components/Console'
 import Org from './components/Org'
 import Budgets from './components/Budgets'
 import Payroll from './components/Payroll'
+import Bonos from './components/Bonos'
+import Cargo from './components/Cargo'
 import Help from './components/Help'
 import Services from './components/Services'
 import NfcPay from './components/NfcPay'
@@ -40,6 +42,8 @@ const VIEWS = {
   documents:     { slug: 'documentos',     label: 'Documentos',     icon: 'doc',     C: Documents },
   receipts:      { slug: 'recibos',        label: 'Recibos',        icon: 'receipt', C: Receipts },
   plans:         { slug: 'planes',         label: 'Planes y ayudas', icon: 'gift',   C: Plans },
+  cargo:         { slug: 'cargo',          label: 'Por tu cargo',   icon: 'building', C: Cargo, need: 'cargo' },
+  bonos:         { slug: 'bonos',          label: 'Bonos',          icon: 'gift',    C: Bonos },
   org:           { slug: 'organigrama',    label: 'Organigrama',    icon: 'tree',    C: Org,         need: 'op:org_ver' },
   budgets:       { slug: 'presupuestos',   label: 'Presupuestos',   icon: 'pie',     C: Budgets,     need: 'op:pres_ver' },
   payroll:       { slug: 'nominas',        label: 'Nóminas',        icon: 'users',   C: Payroll },
@@ -62,6 +66,9 @@ export default function Dashboard({ name }) {
   const lastSync = useRef(Date.now()), toastT = useRef(null)
   const [opsInfo, setOpsInfo] = useState(null), [sub, setSub] = useState(''), [hint, setHint] = useState(null)
   const isApp = useIsApp()
+  // La sección «Por tu cargo» solo aparece si el banco devuelve alguna cuenta (con un Plone anterior a 0110 se oculta).
+  const [hayCargo, setHayCargo] = useState(false)
+  useEffect(() => { api('cargo').then((d) => setHayCargo(!!d?.cuentas?.length)).catch(() => setHayCargo(false)) }, [tick])
 
   const toast = useCallback((m) => { setToastMsg(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToastMsg(''), 3200) }, [])
   const setIban = useCallback((i) => { setIbanS(i); store.set('pz:iban', i) }, [])
@@ -132,7 +139,7 @@ export default function Dashboard({ name }) {
     return () => { on = false }
   }, [iban, tick])
   const lab = (k) => (k === 'ops' ? OPS_LABEL[kind] || VIEWS.ops.label : VIEWS[k].label)
-  const nav = Object.entries(VIEWS).filter(([k, v]) => !(HIDE[kind] || []).includes(k) && (k !== 'receipts') && (k !== 'nfc' || isApp) && (!v.need || (v.need === 'ops' ? !!opsInfo : !!opsInfo?.ops?.some((o) => o.id === v.need.slice(3)))))
+  const nav = Object.entries(VIEWS).filter(([k, v]) => !(HIDE[kind] || []).includes(k) && (k !== 'receipts') && (k !== 'nfc' || isApp) && (!v.need || (v.need === 'cargo' ? hayCargo : v.need === 'ops' ? !!opsInfo : !!opsInfo?.ops?.some((o) => o.id === v.need.slice(3)))))
   const mobileMain = ['overview', 'movements', 'transfers', 'cards']
   const needsAccount = !accounts.length && !['notifications', 'security'].includes(view)
   const Vk = (nav.some(([k]) => k === view) || view === 'receipts') ? view : 'overview'

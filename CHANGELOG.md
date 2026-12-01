@@ -1,6 +1,12 @@
 # Changelog
 Formato Keep a Changelog; versionado semantico.
 
+## Cuentas por tu cargo
+- Nueva sección «Por tu cargo»: consulta saldo y movimientos de las cuentas del organismo según tu puesto en el organigrama. Requiere Placeta One 0110.
+
+## Bonos
+- Sección «Bonos»: ver los publicados, solicitarlos y consultar su estado. Requiere Placeta One 0109.
+
 ## [Sin publicar]
 ### Acceso
 - PlacetaID pasa a `https://id27.laplaceta.org`.
