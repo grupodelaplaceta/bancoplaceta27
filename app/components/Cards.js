@@ -181,7 +181,7 @@ function Owned() {
             <div className="dbody">
               <h3>{d.nombre}</h3>
               <small className="muted">{meta(d)}</small>
-              <small className="muted">Comprado {fmtDate(d.comprado)} · <span className="mono">{d.cuenta_iban}</span></small>
+              <small className="muted">{d.comprado ? `Comprado ${fmtDate(d.comprado)}` : 'Diseño gratuito'} · <span className="mono">{d.cuenta_iban}</span></small>
               <small>{d.tarjetas_con_diseno ? `En ${d.tarjetas_con_diseno} ${d.tarjetas_con_diseno === 1 ? 'tarjeta' : 'tarjetas'}` : 'Sin aplicar a ninguna tarjeta'}</small>
             </div>
           </article>

@@ -9,6 +9,9 @@ Formato Keep a Changelog; versionado semantico.
 - Dentro de la APK ya no sale «Instala la app»: se reconoce también el WebView de Android y se recuerda entre visitas.
 - Ayuda rehecha en lenguaje sencillo, con capturas señaladas (`scripts/capturas-ayuda.py`) y un artículo nuevo sobre bonos de bienvenida y fidelidad.
 
+## Diseños gratuitos sin fecha de 1970
+- En «Mis diseños», un diseño gratuito (sin transacción) ya no muestra «Comprado 1 ene 1970»: indica «Diseño gratuito». `toDate` devuelve null con valores vacíos.
+
 ## Código Normativo del Banco
 - Nuevo `docs/CODIGO_NORMATIVO.md` (v0.1, pendiente de la Junta): acceso y sesión, roles y cargos, operaciones, productos, loterías, datos, app y marca. Complementa el de Placeta One.
 
