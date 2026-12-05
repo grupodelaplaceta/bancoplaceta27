@@ -97,7 +97,7 @@ Es Placeta One quien dice qué cuentas son de la persona; la banca no vincula IB
 ### Artículo 13. Funciones por cargo (S, N)
 1. Quien tiene un nombramiento vigente en un puesto con permisos ve en la sección «Por tu cargo» las cuentas de su organismo. Es consulta; no da titularidad. Al cesar el nombramiento deja de verlas. (S)
 2. Según los permisos del puesto, puede proponer, aprobar, rechazar y pagar gastos, pagar nóminas, y gestionar presupuestos, sueldos, organigrama y plantilla de empresa. Cada acción se comprueba en Placeta One en la unidad afectada o en una superior. (S)
-3. Quien autorizó una retribución no ejecuta la nómina que la paga, y nadie autoriza la suya. (S)
+3. Quien autorizó una retribución no ejecuta a mano el pago de esa nómina. Quien es apoderado de la empresa puede asignarse su propio salario, porque todas las personas tienen derecho a cobrar. (S)
 4. Nadie se nombra a sí mismo ni cambia los permisos de un puesto que ocupa; solo se concede lo que uno tiene. (S)
 5. Las personas con cargo informan al Banco de cualquier error de permisos que observen. (N)
 
