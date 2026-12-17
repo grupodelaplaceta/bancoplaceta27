@@ -1,4 +1,4 @@
-# App Android de Banco La Placeta
+# App Android de Banco de La Placeta
 
 Contenedor nativo (WebView) que abre tu web (`APP_URL`). Las claves del banco siguen **solo en el servidor**.
 `targetSdk 36`, `minSdk 24`, paquete `org.laplaceta.banco`.

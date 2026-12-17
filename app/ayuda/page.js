@@ -2,7 +2,10 @@ import PubShell from '../components/PubShell'
 import { Icon } from '../components/ui'
 import { ARTICLES, CATEGORIES, LEGAL } from '../../lib/help'
 
-export const metadata = { title: 'Ayuda · Banca La Placeta', description: 'Guías paso a paso: contratar, solicitar bonos y ayudas, tarjetas, NFC y más.' }
+export const metadata = {
+  title: 'Centro de ayuda', description: 'Guías paso a paso del Banco del Grupo de La Placeta: contratar cuentas y tarjetas, solicitar bonos y ayudas, pagar con NFC, firmar y resolver errores.',
+  alternates: { canonical: '/ayuda' }, openGraph: { url: '/ayuda', title: 'Centro de ayuda · Banco del Grupo de La Placeta' },
+}
 
 export default function Page() {
   return (

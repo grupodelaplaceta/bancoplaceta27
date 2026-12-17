@@ -209,7 +209,7 @@ public class MainActivity extends Activity {
         lockView.setVisibility(View.GONE);
         lockView.setClickable(true);
         TextView t = new TextView(this);
-        t.setText("Banco La Placeta");
+        t.setText("Banco de La Placeta");
         t.setTextColor(Color.WHITE);
         t.setTextSize(26);
         t.setTypeface(Typeface.DEFAULT_BOLD);

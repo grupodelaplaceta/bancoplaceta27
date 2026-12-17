@@ -50,7 +50,7 @@ export default function Overview() {
         {(QUICK[kindOf(raw)] || QUICK.personal).map((id) => {
           const x = ACTIONS[id]; if ((x.needs && !can(x.needs)) || (x.view === 'nfc' && !isApp)) return null
           const run = () => (x.view ? go(x.view) : x.run === 'transfer' ? openTransfer() : x.run === 'schedule' ? openTransfer({ schedule: true }) : openAlta('producto'))
-          return <button key={id} className="qa" onClick={run}><Icon n={x.icon} /><span>{x.label}</span></button>
+          return <button key={id} className="qa" onClick={run}><span className="ros" aria-hidden="true"><Icon n={x.icon} size={22} /></span><span className="qa-t">{x.label}</span></button>
         })}
       </section>
 

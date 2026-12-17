@@ -1,9 +1,9 @@
 export default function manifest() {
   return {
     id: '/',
-    name: 'Banca La Placeta',
-    short_name: 'La Placeta',
-    description: 'Cuentas, tarjetas, recibos y transferencias de La Placeta',
+    name: 'Banco del Grupo de La Placeta',
+    short_name: 'Banco La Placeta',
+    description: 'Cuentas, tarjetas, transferencias, bonos y pagos en Pz con tu PlacetaID.',
     lang: 'es',
     start_url: '/',
     scope: '/',

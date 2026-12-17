@@ -1,9 +1,11 @@
-import { Brand } from './components/Brand'
 import { cookies, headers } from 'next/headers'
 import { PLAY_URL } from '../lib/store'
 import { readSession } from '../lib/session'
 import Dashboard from './Dashboard'
 import AppHome from './components/AppHome'
+import { SiteHeader, SiteFooter } from './components/SiteChrome'
+import JsonLd from './components/JsonLd'
+import { SITE_NAME, SITE_DESC, abs } from '../lib/site'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,21 +14,22 @@ export default async function Page(props) {
   const s = readSession((n) => jar.get(n)?.value)
   if (s) return <Dashboard name={s.name} />
   // Dentro de la APK no se ofrece descargarla.
-  const inApp = /PlacetaApp/i.test((await headers()).get('user-agent') || '')
+  const h = await headers()
+  const inApp = /PlacetaApp|;\s*wv\)/i.test(h.get('user-agent') || '') || /^(es|org)\.laplaceta\./.test(h.get('x-requested-with') || '')
   const err = typeof searchParams?.error === 'string' ? searchParams.error.slice(0, 200) : ''
   const go = process.env.DEV_LOGIN === '1' && process.env.NODE_ENV !== 'production' ? 'Entrar (modo pruebas)' : 'Entrar con PlacetaID'
   const I = (d) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
   return (
     <>
+    <JsonLd data={{ '@context': 'https://schema.org', '@graph': [
+      { '@type': 'Organization', '@id': abs('/#org'), name: 'Grupo de La Placeta', url: 'https://laplaceta.org', logo: abs('/logo-banco.png') },
+      { '@type': 'WebSite', '@id': abs('/#web'), url: abs('/'), name: SITE_NAME, inLanguage: 'es', publisher: { '@id': abs('/#org') } },
+      { '@type': 'WebApplication', name: SITE_NAME, url: abs('/'), applicationCategory: 'FinanceApplication', operatingSystem: 'Web, Android', inLanguage: 'es', description: SITE_DESC,
+        image: abs('/opengraph-image.png'), offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, publisher: { '@id': abs('/#org') } },
+    ] }} />
     <AppHome go={go} err={err} inApp={inApp} />
     <div className="site">
-      <header className="site-nav">
-        <Brand />
-        <nav aria-label="Principal">
-          <a href="#producto">Producto</a><a href="#servicios">Servicios</a><a href="#seguridad">Seguridad</a><a href="/ayuda">Ayuda</a>
-          <a className="btn primary" href="/api/auth/login">Banca online</a>
-        </nav>
-      </header>
+      <SiteHeader />
 
       <main>
         <section className="site-hero">
@@ -99,14 +102,7 @@ export default async function Page(props) {
         </section>
       </main>
 
-      <footer className="foot">
-        <div><Brand /><p>Tu banca de siempre, con la calma de hoy.</p></div>
-        <div><h4>Producto</h4><a href="#producto">Qué incluye</a><a href="#seguridad">Seguridad</a></div>
-        <div><h4>Ayuda</h4><a href="/ayuda">Centro de ayuda</a><a href="#preguntas">Preguntas frecuentes</a><a href="/legal/terminos">Términos y condiciones</a><a href="/legal/privacidad">Privacidad</a></div>
-        <div><h4>Legal</h4><a href="/legal/aviso-legal">Aviso legal</a><a href="/legal/cookies">Cookies</a><a href="/legal/seguridad">Seguridad y fraude</a><a href="/legal/reclamaciones">Reclamaciones</a><a href="/legal/accesibilidad">Accesibilidad</a></div>
-        <div><h4>Acceso</h4><a href="/api/auth/login">{go}</a>{!inApp && <a href={PLAY_URL} target="_blank" rel="noopener noreferrer">App en Google Play</a>}</div>
-        <div className="copy">© {new Date().getFullYear()} Banca La Placeta · Operada sobre Placeta One</div>
-      </footer>
+      <SiteFooter go={go} inApp={inApp} playUrl={PLAY_URL} />
     </div>
     </>
   )

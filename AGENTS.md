@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Proyecto
-Nombre: Banca La Placeta - Finalidad: banca online (web y app instalable) sobre la API Placeta One: cuentas, tarjetas, transferencias, pasarela de pago, organigrama y presupuestos, cobro por NFC, ayuda y textos legales.
+Nombre: Banco del Grupo de La Placeta - Finalidad: banca online (web y app instalable) sobre la API Placeta One: cuentas, tarjetas, transferencias, pasarela de pago, organigrama y presupuestos, cobro por NFC, ayuda y textos legales.
 Nivel DEVAI: 2 (asumido, pendiente de confirmar por el responsable) - Estado: activo
 
 ## Stack

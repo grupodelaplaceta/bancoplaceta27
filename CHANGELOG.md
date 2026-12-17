@@ -1,6 +1,14 @@
 # Changelog
 Formato Keep a Changelog; versionado semantico.
 
+## Nombre, SEO, barra superior, tarjetas y ayuda
+- El nombre pasa a ser «Banco del Grupo de La Placeta» (corto: «Banco de La Placeta») en la web, la app, el manifiesto, los textos legales y la ficha de Google Play.
+- SEO: metadatos por página (título con plantilla, descripción, canónica, Open Graph y Twitter), imagen para compartir, `robots.txt`, `sitemap.xml` y datos estructurados (organización, sitio, aplicación web, migas y guías paso a paso).
+- Barra superior con el logotipo real, saludo y título; en móvil, símbolo del logo. Portada, ayuda y textos legales comparten cabecera, pie y barra inferior fija.
+- Acciones rápidas y tarjetas de cuenta con la roseta del logo (estilo Plan 2027). Esqueletos de carga y cargador de marca nuevo.
+- Dentro de la APK ya no sale «Instala la app»: se reconoce también el WebView de Android y se recuerda entre visitas.
+- Ayuda rehecha en lenguaje sencillo, con capturas señaladas (`scripts/capturas-ayuda.py`) y un artículo nuevo sobre bonos de bienvenida y fidelidad.
+
 ## App Android: el inicio de sesión se queda en la app
 - Las redirecciones y los pasos de PlacetaID (y de sus proveedores) se abren dentro de la app; `window.open` y `target="_blank"` cargan en la misma ventana. Solo se sale a otra app al pulsar un enlace a un sitio ajeno desde nuestra web, o `mailto:`/`tel:`. Hay que generar y publicar una APK nueva.
 

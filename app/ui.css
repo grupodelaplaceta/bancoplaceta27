@@ -5,6 +5,7 @@
 /* Marca */
 .mark{display:block;flex:none;object-fit:contain}
 .brand{display:flex;align-items:center;gap:10px}
+.brand-full{display:block;height:auto;max-width:100%}.brand-mini{display:none}
 .brand-t{display:grid;font-family:var(--display);font-weight:700;font-size:17px;line-height:1.05;letter-spacing:-.02em}
 .brand-t small{font-family:var(--body);font-size:10.5px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--brand)}
 .top-mark{display:none}
@@ -41,7 +42,6 @@
 
 /* Móvil: aspecto de app */
 @media(max-width:900px){
-  .shell:not([data-view=overview]) .top-mark{display:none}
   .top-mark{display:block;order:0}
   .tabbar{background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
   .main main#content>*{animation:viewin .28s var(--ease) backwards;min-width:0}
@@ -292,3 +292,141 @@
 .mt-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,128px),1fr));gap:8px}
 .tbl-c{font-size:.82rem;width:100%}.tbl-c th,.tbl-c td{padding:5px 8px;white-space:nowrap}.tbl-c td:first-child{white-space:normal}
 @media (max-width:560px){.mt-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* Barra superior: título con saludo, logo real en móvil y controles agrupados */
+.top-t{display:grid;gap:1px;min-width:0;flex:1}
+.top-eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-t h1{margin:0;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-a{flex:0 1 auto}
+.rail .brand{padding:4px 8px 18px}
+@media(min-width:901px) and (max-width:1180px){.rail .brand-full{display:none}.rail .brand-mini{display:block}}
+@media(max-width:900px){
+  .topbar{align-items:center;column-gap:12px}
+  .top-mark{order:0;flex:none}
+  .top-t{order:1}.top-t h1{font-size:24px}
+  .top-a .acsel{order:3}
+}
+
+/* ═══ Estilo Plan 2027: roseta del logo, bordes marcados, morado tinta ═══════════════════════════ */
+:root{--ink:#250E62;--soft:#C4B5FD;--pale:#EFE8FF;--line-2:#DDD2F7;--ros:url(/logo-mark.png)}
+/* Roseta: forma del logo como máscara; el símbolo va dentro */
+.ros{position:relative;width:46px;height:46px;display:grid;place-items:center;flex:none;--bg:var(--ink);--fg:#fff;transition:transform .35s var(--ease)}
+.ros::before{content:"";position:absolute;inset:0;background:var(--bg);-webkit-mask:var(--ros) center/contain no-repeat;mask:var(--ros) center/contain no-repeat;transition:background .2s}
+.ros svg{position:relative;width:50%;height:50%;color:var(--fg);stroke-width:2.2;transition:color .2s}
+
+/* Acciones rápidas */
+.quick{gap:12px}
+.qa{position:relative;gap:12px;padding:12px 18px 12px 12px;border:2px solid var(--line-2);border-radius:999px;background:var(--surface);box-shadow:none;color:var(--ink);font-weight:800;font-size:15px;letter-spacing:-.01em;transition:transform .2s var(--ease),background .2s,color .2s,border-color .2s}
+.qa .ros svg{color:var(--fg)}
+.qa:hover{transform:translateY(-4px);background:var(--ink);border-color:var(--ink);color:#fff}
+.qa:hover .ros{--bg:var(--soft);--fg:var(--ink);transform:rotate(18deg)}
+.qa:active{transform:scale(.97)}
+.qa:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.qa-t{min-width:0;overflow-wrap:anywhere;line-height:1.15}
+
+/* Tarjetas de cuenta */
+.pcard{border-radius:28px;background:linear-gradient(140deg,var(--c1),color-mix(in srgb,var(--c1) 62%,#150640));box-shadow:0 18px 34px -20px color-mix(in srgb,var(--c1) 80%,#000);transition:transform .25s var(--ease),box-shadow .25s}
+.pcard::after{content:"";position:absolute;z-index:-1;right:-34px;bottom:-44px;width:62%;aspect-ratio:1;background:rgba(255,255,255,.11);-webkit-mask:var(--ros) center/contain no-repeat;mask:var(--ros) center/contain no-repeat;transition:transform .6s var(--ease)}
+.pcard:hover{transform:translateY(-6px)}.pcard:hover::after{transform:rotate(24deg) scale(1.06)}
+.pcard.on{box-shadow:0 0 0 3px var(--paper),0 0 0 6px var(--soft),0 22px 34px -18px color-mix(in srgb,var(--c1) 80%,#000)}
+.pcard-chip{width:36px;height:36px;border-radius:0;background:url(/logo-mark.png) center/contain no-repeat;filter:brightness(2.3) saturate(.5)}
+.pcard-chip::after{display:none}
+.pcard-type{font-weight:800;letter-spacing:-.01em}
+.pcard-bal{letter-spacing:-.04em}
+.pcard-st{background:rgba(255,255,255,.18)}
+.pcard.add{background:var(--surface);border:2px dashed var(--soft);color:var(--ink);box-shadow:none}
+.pcard.add::after{display:none}
+.pcard.add:hover{background:var(--pale);border-color:var(--ink);color:var(--ink)}
+
+/* Portada del resumen: formas del fondo como rosetas */
+.hero-art i{border-radius:0!important;border:0!important;background:rgba(255,255,255,.12)!important;backdrop-filter:none!important;-webkit-mask:var(--ros) center/contain no-repeat;mask:var(--ros) center/contain no-repeat}
+
+/* Móvil: acciones como rosetas con la etiqueta debajo */
+@media(max-width:900px){
+  .shell .quick .qa{flex-direction:column;align-items:center;gap:8px;padding:0;border:0;border-radius:14px;background:none;color:var(--ink);font-size:12.5px;font-weight:700;text-align:center}
+  .shell .quick .qa:hover{background:none;color:var(--ink);transform:none}
+  .shell .quick .qa:active .ros{transform:scale(.92)}
+  .shell .quick .qa .ros{width:56px;height:56px}
+  .shell .quick .qa .ros svg{box-sizing:border-box;padding:0;width:48%;height:48%;border:0;background:none;border-radius:0}
+  .shell .quick .qa:hover .ros{--bg:var(--ink);--fg:#fff;transform:none}
+  .shell .accs .pcard{border-radius:22px}.shell .accs .pcard::after{width:70%}
+}
+
+/* ═══ Barras que no cambian entre páginas públicas, carga con esqueletos y cargador de marca ══════ */
+.pub-tabbar{display:none}
+.pubhelp .site-nav{margin-bottom:20px;border-bottom:2px solid var(--line-2);background:color-mix(in srgb,var(--paper) 92%,transparent)}
+.site-nav nav a[aria-current=page]:not(.btn){background:var(--ink);color:#fff}
+.site-nav .brand-full{height:44px;width:auto}
+.pubhelp{scroll-padding-top:90px}
+@media(max-width:900px){
+  .pubhelp{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+  .site-nav{padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+  .site-nav .brand-full{height:38px}
+  .pub-tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;padding:6px;background:rgba(255,255,255,.95);backdrop-filter:blur(14px);border:2px solid var(--line-2);border-radius:28px;box-shadow:0 14px 30px -16px rgba(37,14,98,.5)}
+  .pub-tabbar a{display:grid;justify-items:center;gap:2px;padding:8px 4px;border-radius:20px;font-size:11px;font-weight:700;color:var(--mut);transition:background .2s,color .2s}
+  .pub-tabbar a.on{background:var(--ink);color:#fff}.pub-tabbar a.pt-go{color:var(--brand)}
+  .foot{display:none}
+}
+@media(display-mode:standalone){.pubhelp .foot{display:none}}
+
+.sk{display:block;border-radius:12px;background:linear-gradient(90deg,var(--pale) 25%,#fff 50%,var(--pale) 75%);background-size:200% 100%;animation:shimmer 1.3s linear infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+.sk-page{display:grid;gap:14px;padding:8px 0}
+.sk-ic{width:56px;height:56px;border-radius:50%}.sk-h{height:34px;width:70%}.sk-p{height:14px;width:92%}.sk-p.s{width:60%}
+.sk-step{display:flex;gap:14px;align-items:flex-start;margin-top:10px}.sk-n{width:44px;height:44px;border-radius:50%;flex:none}.sk-step>div{flex:1;display:grid;gap:10px}.sk-l{height:18px;width:50%}
+
+/* Cargador de marca: roseta que gira alrededor del logo */
+.bl-orb{position:relative}
+.bl-ring{display:none}
+.bl-orb::before{content:"";position:absolute;inset:-16px;background:var(--soft);-webkit-mask:var(--ros) center/contain no-repeat;mask:var(--ros) center/contain no-repeat;animation:rosSpin 7s linear infinite;opacity:.75}
+.bl-logo .mark{animation:rosPulse 1.8s var(--ease) infinite}
+@keyframes rosSpin{to{transform:rotate(360deg)}}
+@keyframes rosPulse{50%{transform:scale(1.07)}}
+@media(prefers-reduced-motion:reduce){.sk,.bl-orb::before,.bl-logo .mark{animation:none}}
+@media(max-width:900px){.shell .quick{grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:12px 6px}.shell .quick .qa .ros{width:52px;height:52px}}
+
+/* ═══ Ayuda: pasos con capturas señaladas, roseta numerada y tarjetas claras ═════════════════════ */
+.hsteps{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:18px}
+.hsteps li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:16px;align-items:start;padding:20px;border:2px solid var(--line-2);border-radius:28px;background:var(--surface);animation:viewin .4s var(--ease) backwards;animation-delay:calc(var(--i,0)*60ms)}
+.hs-n{position:relative;display:grid;place-items:center;width:48px;height:48px;color:#fff;font:800 20px var(--f-display);background:none!important}
+.hs-n::before{content:"";position:absolute;inset:0;background:var(--ink);-webkit-mask:var(--ros) center/contain no-repeat;mask:var(--ros) center/contain no-repeat;z-index:0}
+.hs-n{isolation:isolate}.hs-n{z-index:0}
+.hs-n::after{content:none}
+.hs-b b{display:block;font-family:var(--f-display);font-size:20px;line-height:1.2;letter-spacing:-.02em;color:var(--ink);margin-top:2px}
+.hs-b p{margin:8px 0 0;font-size:16.5px;line-height:1.6;color:#3b2d68}
+.hs-shot{margin:16px 0 0;max-width:300px}
+.hs-shot img{width:100%;height:auto;border-radius:26px;border:6px solid var(--ink);box-shadow:0 22px 40px -24px rgba(37,14,98,.6);background:var(--pale)}
+@media(min-width:760px){
+  .hsteps li.has-shot{grid-template-columns:48px minmax(0,1fr) 260px;grid-template-areas:"n b s"}
+  .hsteps li.has-shot .hs-b{display:contents}
+  .hsteps li.has-shot .hs-n{grid-area:n}
+  .hsteps li.has-shot .hs-b b,.hsteps li.has-shot .hs-b p{grid-column:2}
+  .hsteps li.has-shot .hs-shot{grid-column:3;grid-row:1/span 3;margin:0;max-width:260px}
+}
+@media(max-width:520px){.hsteps li{grid-template-columns:40px minmax(0,1fr);padding:16px;gap:12px;border-radius:24px}.hs-n{width:40px;height:40px;font-size:17px}.hs-shot{max-width:100%}}
+.harticle header{margin-bottom:6px}
+.harticle h1{font-size:clamp(28px,5vw,40px);line-height:1.08;letter-spacing:-.03em;color:var(--ink)}
+.harticle .lead{font-size:18px;color:#3b2d68}
+.hicon{position:relative;display:grid;place-items:center;width:60px;height:60px;color:#fff;background:none!important;border-radius:0!important;margin-bottom:14px}
+.hicon::before{content:"";position:absolute;inset:0;background:var(--ink);-webkit-mask:var(--ros) center/contain no-repeat;mask:var(--ros) center/contain no-repeat}
+.hicon svg{position:relative}
+.hicon.sm{width:44px;height:44px}
+.htips{margin-top:24px;padding:20px 22px;border:2px dashed var(--brand);border-radius:24px;background:var(--pale)}
+.htips b{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:17px}
+.htips li{font-size:16.5px;line-height:1.55;margin-top:8px}
+.hactions{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px}
+.hactions .btn{border-radius:999px;padding:14px 24px;font-weight:800}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;list-style:none;padding:0}
+.hcard{display:grid;gap:8px;height:100%;padding:20px;border:2px solid var(--line-2);border-radius:24px;background:var(--surface);color:var(--ink);transition:transform .2s var(--ease),background .2s,color .2s,border-color .2s}
+.hcard small{color:var(--mut);font-size:14.5px;line-height:1.45}
+.hcard:hover{transform:translateY(-4px);background:var(--ink);border-color:var(--ink);color:#fff}.hcard:hover small{color:var(--soft)}
+.hcard:hover .hicon::before{background:var(--soft)}.hcard:hover .hicon svg{color:var(--ink)}
+.pubhelp h1{color:var(--ink);letter-spacing:-.03em}
+.pubhelp .lead{font-size:18px}
+@media(prefers-reduced-motion:reduce){.hsteps li{animation:none}}
+@media(max-width:900px){.shell .quick{gap:12px 4px}.shell .quick .qa-t{overflow-wrap:normal;word-break:normal;hyphens:none;font-size:11.5px;letter-spacing:-.01em}}
+.hs-n::before{z-index:-1}
+.pubhelp{max-width:980px}
+.pubhelp .site-nav{padding-inline:0}
+@media(min-width:760px){.hsteps li.has-shot{grid-template-rows:auto auto 1fr;row-gap:6px;align-items:start}.hsteps li.has-shot .hs-b p{margin-top:0}}
+@media(max-width:900px){.shell .quick .qa-t{font-size:11px}}

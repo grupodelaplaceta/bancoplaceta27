@@ -1,4 +1,4 @@
-Tu dinero, a tu ritmo. Banco La Placeta reúne tus cuentas, tarjetas y operaciones en Placetas (Pz) en una app clara, rápida de entender y pensada para el móvil.
+Tu dinero, a tu ritmo. Banco de La Placeta reúne tus cuentas, tarjetas y operaciones en Placetas (Pz) en una app clara, rápida de entender y pensada para el móvil.
 
 Entra con tu PlacetaID y ten tu banca a mano.
 
@@ -55,4 +55,4 @@ INFORMACIÓN IMPORTANTE
 • La tarjeta virtual NFC usa un protocolo propio y no sirve en datáfonos convencionales.
 • No compartas tus claves de acceso.
 
-Descarga Banco La Placeta y lleva tu banca contigo.
+Descarga Banco de La Placeta y lleva tu banca contigo.

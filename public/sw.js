@@ -1,4 +1,4 @@
-// Service worker de Banca La Placeta.
+// Service worker de Banco del Grupo de La Placeta.
 // Guarda SOLO recursos estáticos (JS/CSS/fuentes/iconos) para que la app abra rápido.
 // Nunca guarda /api/* ni páginas HTML: los datos bancarios siempre vienen en vivo del servidor.
 const V = 'placeta-v2'

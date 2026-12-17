@@ -6,7 +6,14 @@ export function Steps({ steps }) {
   return (
     <ol className="hsteps">
       {steps.map((s, i) => (
-        <li key={i} style={{ '--i': i }}><span className="hs-n">{i + 1}</span><div><b>{s.t}</b><p>{s.d}</p></div></li>
+        <li key={i} style={{ '--i': i }} className={s.img ? 'has-shot' : ''}>
+          <span className="hs-n" aria-hidden="true">{i + 1}</span>
+          <div className="hs-b">
+            <b>{s.t}</b>
+            <p>{s.d}</p>
+            {s.img && <figure className="hs-shot"><img src={s.img} width="390" height="780" loading="lazy" decoding="async" alt={'Captura del paso ' + (i + 1) + ': ' + s.t + '. Lo que tienes que pulsar está señalado en amarillo.'} /></figure>}
+          </div>
+        </li>
       ))}
     </ol>
   )

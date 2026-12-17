@@ -14,7 +14,7 @@ export default function AppHome({ go, err, inApp }) {
       <header className="ah-top"><Mark size={38} /><b>La Placeta</b><a className="ah-ico" href="/ayuda" aria-label="Ayuda">{I(HELP)}</a></header>
       <main className="ah-main">
         <section className="ah-hero" aria-label="Acceso">
-          <p>Banca La Placeta</p>
+          <p>Banco de La Placeta</p>
           <h1>Tu dinero,<br />a tu ritmo</h1>
           <svg className="ah-chart" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
             <path className="ah-area" d="M0 70 C30 66 50 42 80 46 S130 74 160 52 S220 14 250 26 S300 20 320 8 V90 H0Z" />

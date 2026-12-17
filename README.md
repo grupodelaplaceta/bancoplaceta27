@@ -1,6 +1,6 @@
-# Banca La Placeta
+# Banco del Grupo de La Placeta
 
-Banca online de La Placeta sobre la **API v1 de Placeta One** (`https://placetaone.vercel.app/openapi.json`), con acceso mediante **PlacetaID**. Next.js 14 (App Router), sin base de datos.
+Banco online del Grupo de La Placeta sobre la **API v1 de Placeta One** (`https://placetaone.vercel.app/openapi.json`), con acceso mediante **PlacetaID**. Next.js 14 (App Router), sin base de datos.
 
 ## Cómo funciona (modelo de la API v1)
 

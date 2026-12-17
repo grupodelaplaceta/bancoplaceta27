@@ -171,7 +171,7 @@ export default function Dashboard({ name }) {
 
         <div className="main">
           <header className="topbar">
-            <Mark size={34} className="top-mark" /><h1>{lab(Vk)}</h1>
+            <Mark size={40} className="top-mark" /><div className="top-t"><span className="top-eyebrow">Hola, {String(name).split(' ')[0]}</span><h1>{lab(Vk)}</h1></div>
             <div className="top-a">
               {!!accounts.length && (
                 <button type="button" className={'acsel tone-' + tone(cur)} onClick={() => setModal({ t: 'accounts' })} aria-haspopup="dialog" aria-label={'Cambiar de cuenta. Activa: ' + (cur?.name || '') + ' ' + iban}>
@@ -205,7 +205,7 @@ export default function Dashboard({ name }) {
             <div><h4>Seguridad</h4><p>Conexión cifrada</p><p>Operaciones sin duplicados</p><a href="#/seguridad">Revisar mi seguridad</a></div>
             <div><h4>Ayuda</h4><a href="#/ayuda">Centro de ayuda</a><a href="/legal/terminos">Términos y condiciones</a><a href="/legal/privacidad">Privacidad</a></div>
             <div><h4>Cuenta</h4><a href="#/avisos">Avisos</a>{!isApp && <a href={PLAY_URL} target="_blank" rel="noopener noreferrer">App en Google Play</a>}<form method="post" action="/api/auth/logout"><button className="link-btn">Cerrar sesión</button></form></div>
-            <div className="copy">© {new Date().getFullYear()} Banca La Placeta · Operada sobre Placeta One</div>
+            <div className="copy">© {new Date().getFullYear()} Banco del Grupo de La Placeta · Operada sobre Placeta One</div>
           </footer>
         </div>
 
