@@ -1,6 +1,11 @@
 # Changelog
 Formato Keep a Changelog; versionado semantico.
 
+## Placeta Tap: vincular tarjetas físicas y cobrar con NFC
+- Tarjetas → «Placeta Tap»: ves tus tarjetas físicas con su diseño, las vinculas con el código de activación (leyendo el chip por NFC), las bloqueas o las desvinculas para usarlas con otra cuenta. Si una tarjeta se desactiva (la cuenta ya no vale, la suscripción Placeta Joven no está activa…) sigue vinculada y se muestra el motivo.
+- Transferencias → «Cobrar con Tap»: escribes el importe, la persona acerca su tarjeta y se cobra. Personal sin comisión ni IVA; comercial con IVA (las cuentas de empresa cobran como comercial).
+- Todas las tarjetas virtuales llevan ahora el logo y el icono PZ, como la física, con el diseño que tengas comprado.
+
 ## Nombre, SEO, barra superior, tarjetas y ayuda
 - El nombre pasa a ser «Banco del Grupo de La Placeta» (corto: «Banco de La Placeta») en la web, la app, el manifiesto, los textos legales y la ficha de Google Play.
 - SEO: metadatos por página (título con plantilla, descripción, canónica, Open Graph y Twitter), imagen para compartir, `robots.txt`, `sitemap.xml` y datos estructurados (organización, sitio, aplicación web, migas y guías paso a paso).

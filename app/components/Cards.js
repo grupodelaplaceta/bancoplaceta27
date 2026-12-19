@@ -4,6 +4,7 @@ import { useRes, api, newKey } from '../../lib/client'
 import { list, pick, eur, fmtDate } from '../../lib/shape'
 import { OpBtn } from './OpModal'
 import Consent from './Consent'
+import TapCards from './TapCards'
 import { CardFace, DesignMedia, uniqueDesigns, useCardDesigns } from './CardArt'
 import { buildAuth } from '../../lib/contract'
 import { useApp, Badge, Skel, ErrorBox, Empty, Icon, Modal, Spinner, Tabs, KV } from './ui'
@@ -15,11 +16,12 @@ export default function Cards() {
   const [tab, setTab] = useState(hint?.tab || 'cards')
   return (
     <section className="stack">
-      <Tabs value={tab} onChange={setTab} items={[['cards', 'Mis tarjetas'], ['shop', 'Tienda'], ['mine', 'Mis diseños']]} />
+      <Tabs value={tab} onChange={setTab} items={[['cards', 'Mis tarjetas'], ['shop', 'Tienda'], ['mine', 'Mis diseños'], ['tap', 'Placeta Tap']]} />
       {tab === 'cards' && isApp && <p className="nfc-note"><Icon n="nfc" size={18} /><span>Con una tarjeta activa puedes <b>pagar por NFC</b> acercándola al terminal del comercio. <a className="link" href="#/ayuda/pagar-nfc">Cómo funciona</a></span></p>}
       {tab === 'cards' && <MyCards />}
       {tab === 'shop' && <Shop />}
       {tab === 'mine' && <Owned />}
+      {tab === 'tap' && <TapCards />}
     </section>
   )
 }

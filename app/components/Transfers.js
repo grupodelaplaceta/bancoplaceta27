@@ -4,13 +4,14 @@ import { useRes, api, newKey } from '../../lib/client'
 import { list, pick, eur, fmtDateTime, fold } from '../../lib/shape'
 import { isIban, normIban } from '../../lib/validate'
 import { useApp, Icon, ErrorBox, Empty, Skel, Spinner, Tabs } from './ui'
+import TapCobro from './TapCobro'
 
 export default function Transfers() {
   const [tab, setTab] = useState('send')
   const { can, openTransfer } = useApp()
   return (
     <section className="panel xfer">
-      <Tabs value={tab} onChange={setTab} items={[['send', 'Enviar'], ['sched', 'Programadas'], ['benef', 'Contactos']]} />
+      <Tabs value={tab} onChange={setTab} items={[['send', 'Enviar'], ['sched', 'Programadas'], ['benef', 'Contactos'], ['tap', 'Cobrar con Tap']]} />
       {tab === 'send' && (
         <>
           {can('me:transfer')
@@ -22,6 +23,7 @@ export default function Transfers() {
       )}
       {tab === 'sched' && <Scheduled />}
       {tab === 'benef' && <Beneficiaries />}
+      {tab === 'tap' && (can('me:transfer') ? <TapCobro /> : <ErrorBox error={{ message: 'Tu sesión no tiene permiso para cobrar.' }} />)}
     </section>
   )
 }

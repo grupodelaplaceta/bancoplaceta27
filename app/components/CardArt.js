@@ -46,7 +46,8 @@ export function CardFace({ card, design, off }) {
   return (
     <div className={'plastic' + (off ? ' off' : '') + (design ? ' designed' : '')}>
       {design && <DesignMedia design={design} />}
-      <span className="plastic-top"><span className="plastic-brand"><Mark size={30} /><b>La Placeta</b></span><span className="plastic-st">{statusText(card.estado)}</span></span>
+      <span className="plastic-top"><span className="plastic-brand"><Mark size={30} /><b>La Placeta</b></span><span className="plastic-st">{card.estadoTexto || statusText(card.estado)}</span></span>
+      <span className="plastic-pz" aria-hidden="true">PZ</span>
       <span className="plastic-chip" aria-hidden="true" />
       <span className="plastic-num mono">••••&nbsp;••••&nbsp;••••&nbsp;{card.ultimos4 || '••••'}</span>
       <span className="plastic-bot">
