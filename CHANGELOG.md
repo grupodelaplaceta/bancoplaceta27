@@ -1,6 +1,9 @@
 # Changelog
 Formato Keep a Changelog; versionado semantico.
 
+## Las fechas de vencimiento ya no inventan una hora
+- Un vencimiento llega como fecha sin hora («2026-12-19»). Se leía como medianoche UTC y en el detalle salía «1:00». Ahora una fecha sin hora se muestra solo como día.
+
 ## Vida laboral y bono de desempleo
 - Nueva sección «Vida laboral» (cuentas personales): contratos que has tenido por tu DIP, lo cotizado y el bono de desempleo, que se pide con un botón y se cobra en cuotas mensuales hasta agotar lo cotizado.
 - Al dar de baja a un trabajador, la empresa indica cómo termina el contrato (despido, fin de contrato, voluntaria, mutuo acuerdo u otra). Despido y fin de contrato dan derecho al bono.
