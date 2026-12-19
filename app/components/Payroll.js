@@ -103,8 +103,9 @@ export default function Payroll({ cuenta } = {}) {
                 <label>Sueldo bruto al mes<input type="number" step="0.01" min="0" value={modal.bruto} onChange={set('bruto')} /></label>
                 <p className="muted s">Día de pago: el 5 de cada mes.</p>
                 <div className="sheet-f"><button className="btn" disabled={busy} onClick={() => enviar({ op: 'cambiar', contrato: c.id, bruto: modal.bruto }, 'Contrato actualizado')}>Guardar cambios</button></div>
-                <label>Motivo de la baja<input value={modal.motivo} onChange={set('motivo')} maxLength={300} /></label>
-                <div className="sheet-f"><button className="btn" disabled={busy || modal.motivo.trim().length < 5} onClick={() => enviar({ op: 'baja', contrato: c.id, motivo: modal.motivo }, 'Baja registrada')}>Dar de baja</button></div>
+                <label>Cómo termina el contrato<select value={modal.tipo_baja || 'otra'} onChange={set('tipo_baja')}><option value="despido">Despido</option><option value="fin_contrato">Fin de contrato</option><option value="voluntaria">Baja voluntaria</option><option value="mutuo_acuerdo">Mutuo acuerdo</option><option value="otra">Otra</option></select><small className="muted">Despido y fin de contrato dan derecho a bono de desempleo a la persona.</small></label>
+                <label>Motivo de la baja<input value={modal.motivo} onChange={set('motivo')} maxLength={280} /></label>
+                <div className="sheet-f"><button className="btn" disabled={busy || modal.motivo.trim().length < 5} onClick={() => enviar({ op: 'baja', contrato: c.id, motivo: modal.motivo, tipo_baja: modal.tipo_baja || 'otra' }, 'Baja registrada')}>Dar de baja</button></div>
               </>
             )}
             {c.nominas.length > 0 && (

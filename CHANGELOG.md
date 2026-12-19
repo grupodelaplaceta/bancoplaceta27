@@ -1,6 +1,10 @@
 # Changelog
 Formato Keep a Changelog; versionado semantico.
 
+## Vida laboral y bono de desempleo
+- Nueva sección «Vida laboral» (cuentas personales): contratos que has tenido por tu DIP, lo cotizado y el bono de desempleo, que se pide con un botón y se cobra en cuotas mensuales hasta agotar lo cotizado.
+- Al dar de baja a un trabajador, la empresa indica cómo termina el contrato (despido, fin de contrato, voluntaria, mutuo acuerdo u otra). Despido y fin de contrato dan derecho al bono.
+
 ## Placeta Tap: vincular tarjetas físicas y cobrar con NFC
 - Tarjetas → «Placeta Tap»: ves tus tarjetas físicas con su diseño, las vinculas con el código de activación (leyendo el chip por NFC), las bloqueas o las desvinculas para usarlas con otra cuenta. Si una tarjeta se desactiva (la cuenta ya no vale, la suscripción Placeta Joven no está activa…) sigue vinculada y se muestra el motivo.
 - Transferencias → «Cobrar con Tap»: escribes el importe, la persona acerca su tarjeta y se cobra. Personal sin comisión ni IVA; comercial con IVA (las cuentas de empresa cobran como comercial).
