@@ -12,7 +12,11 @@ import android.widget.TextView;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.nfc.NdefMessage;
+import android.nfc.NdefRecord;
 import android.nfc.NfcAdapter;
+import android.nfc.Tag;
+import android.nfc.tech.Ndef;
 import android.provider.Settings;
 import android.view.Window;
 import android.net.Uri;
@@ -32,6 +36,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -55,6 +61,7 @@ public class MainActivity extends Activity {
     private LinearLayout lockView;
     private KeyguardManager km;
     private boolean locked = false;
+    private boolean wantRead = false; // «Cobrar con NFC»: lectura de etiquetas y tarjetas virtuales
     private boolean updateOffered = false;
     private static final int BRAND = 0xFF4B0096;
     private volatile boolean trusted = false; // la página actual es nuestro backend (no PlacetaID ni otra)
@@ -312,6 +319,22 @@ public class MainActivity extends Activity {
                     web.evaluateJavascript("window.dispatchEvent(new Event('pz-nfc-read'))", null));
         }
 
+        /** Lector NFC nativo para «Cobrar con NFC»: lee etiquetas NDEF (Placeta Tap) y tarjetas virtuales. Avisa con el evento `pz-nfc-tag`. */
+        @JavascriptInterface
+        public void nfcRead(boolean on) {
+            if (!trusted || locked) return;
+            wantRead = on;
+            runOnUiThread(() -> {
+                if (!on) { stopReader(); return; }
+                NfcAdapter a = NfcAdapter.getDefaultAdapter(MainActivity.this);
+                if (a == null || !a.isEnabled()) {
+                    Toast.makeText(MainActivity.this, "Activa el NFC del móvil para cobrar.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                startReader();
+            });
+        }
+
         @JavascriptInterface
         public void nfcDisarm() {
             NfcPayService.disarm();
@@ -434,9 +457,70 @@ public class MainActivity extends Activity {
         web.saveState(out);
     }
 
+    private void startReader() {
+        try {
+            NfcAdapter a = NfcAdapter.getDefaultAdapter(this);
+            if (a == null || !a.isEnabled()) return;
+            a.enableReaderMode(this, this::onTag,
+                    NfcAdapter.FLAG_READER_NFC_A | NfcAdapter.FLAG_READER_NFC_B | NfcAdapter.FLAG_READER_NFC_F | NfcAdapter.FLAG_READER_NFC_V, null);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void stopReader() {
+        try {
+            NfcAdapter a = NfcAdapter.getDefaultAdapter(this);
+            if (a != null) a.disableReaderMode(this);
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Una etiqueta o tarjeta virtual se ha acercado: se lee su mensaje NDEF y se entrega a la página. */
+    private void onTag(Tag tag) {
+        String raw = "";
+        try {
+            Ndef nd = Ndef.get(tag);
+            if (nd != null) {
+                nd.connect();
+                try {
+                    NdefMessage m = nd.getNdefMessage();
+                    if (m != null) raw = textOf(m);
+                } finally {
+                    try { nd.close(); } catch (Exception ignored) { }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        StringBuilder id = new StringBuilder();
+        byte[] b = tag.getId();
+        if (b != null) for (int i = 0; i < b.length; i++) id.append(i > 0 ? ":" : "").append(String.format("%02x", b[i] & 0xFF));
+        final String js = "window.dispatchEvent(new CustomEvent('pz-nfc-tag',{detail:{raw:" + JSONObject.quote(raw) + ",serial:" + JSONObject.quote(id.toString()) + "}}))";
+        runOnUiThread(() -> { if (wantRead && trusted && !locked) web.evaluateJavascript(js, null); });
+    }
+
+    private static String textOf(NdefMessage m) {
+        for (NdefRecord r : m.getRecords()) {
+            byte[] p = r.getPayload();
+            if (p == null || p.length == 0) continue;
+            short tnf = r.getTnf();
+            if (tnf == NdefRecord.TNF_MIME_MEDIA) return new String(p, StandardCharsets.UTF_8);
+            if (tnf == NdefRecord.TNF_WELL_KNOWN) {
+                if (java.util.Arrays.equals(r.getType(), NdefRecord.RTD_URI)) {
+                    Uri u = r.toUri();
+                    if (u != null) return u.toString();
+                } else if (java.util.Arrays.equals(r.getType(), NdefRecord.RTD_TEXT)) {
+                    int lang = p[0] & 0x3F;
+                    if (p.length > lang + 1) return new String(p, lang + 1, p.length - lang - 1, StandardCharsets.UTF_8);
+                }
+            }
+        }
+        return "";
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
+        stopReader();
         CookieManager.getInstance().flush();
         web.onPause();
         NfcPayService.disarm(); // el token NFC solo vale con la app abierta
@@ -447,6 +531,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        if (wantRead && !locked) startReader();
         if (!locked && shouldLock()) lock();
         checkUpdate();
     }

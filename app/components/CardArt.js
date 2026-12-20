@@ -4,8 +4,7 @@
 // con el contador `tarjetas_con_diseno` de GET /me/designs/comprados.
 import { useCallback, useState, useEffect } from 'react'
 import { store } from '../../lib/client'
-import { pick, fmtDate, statusText } from '../../lib/shape'
-import { Mark } from './Brand'
+import { pick, statusText } from '../../lib/shape'
 
 const KEY = 'pz:card-design'
 const https = (u) => (typeof u === 'string' && /^https:\/\//i.test(u) ? u : '')
@@ -42,19 +41,21 @@ export function DesignMedia({ design }) {
   return src && broken !== src ? <img className="art" src={src} alt="" referrerPolicy="no-referrer" onError={() => setBroken(src)} /> : null
 }
 
+/** Tarjeta virtual / Placeta Tap: la maqueta «Frente · oscura» (856×540). El fondo es el diseño que lleva la tarjeta; sin diseño, el patrón de rosetas.
+ *  Todo va en cqw (relativo al ancho de la tarjeta) para que se vea igual en cualquier tamaño. */
 export function CardFace({ card, design, off }) {
+  const st = card.estadoTexto || statusText(card.estado)
+  const hasArt = !!(https(design?.imagen_url) || https(design?.animacion_url))
+  const warn = off || !/activ|vincul/i.test(st)
   return (
-    <div className={'plastic' + (off ? ' off' : '') + (design ? ' designed' : '')}>
-      {design && <DesignMedia design={design} />}
-      <span className="plastic-top"><span className="plastic-brand"><Mark size={30} /><b>La Placeta</b></span><span className="plastic-st">{card.estadoTexto || statusText(card.estado)}</span></span>
-      <span className="plastic-pz" aria-hidden="true">PZ</span>
-      <span className="plastic-chip" aria-hidden="true" />
-      <span className="plastic-num mono">••••&nbsp;••••&nbsp;••••&nbsp;{card.ultimos4 || '••••'}</span>
-      <span className="plastic-bot">
-        <span><small>Tipo</small><b>{pick(card, ['tipo'], 'Tarjeta')}</b></span>
-        {card.caduca && <span><small>Caduca</small><b>{fmtDate(card.caduca, { month: '2-digit', year: '2-digit' })}</b></span>}
-        {design && <span><small>Diseño</small><b>{design.nombre || design.codigo}</b></span>}
-      </span>
+    <div className={'vcard' + (off ? ' off' : '') + (hasArt ? ' designed' : '')} role="img" aria-label={`Tarjeta ${pick(card, ['tipo'], 'La Placeta')}, terminada en ${card.ultimos4 || '····'}. ${st}.`}>
+      {hasArt ? <DesignMedia design={design} /> : <img className="art vc-pat" src="/tarjeta/patron.png" alt="" />}
+      <img className="vc-logo" src="/tarjeta/logo-banco.png" alt="" draggable="false" />
+      {warn && <span className="vc-st">{st}</span>}
+      <img className="vc-pz" src="/tarjeta/pz-nfc.png" alt="" draggable="false" />
+      <span className="vc-num mono">••••&nbsp;{card.ultimos4 || '••••'}</span>
+      <img className="vc-plan" src="/tarjeta/plan27.png" alt="" draggable="false" />
+      <img className="vc-group" src="/tarjeta/grupo-plan2027.png" alt="" draggable="false" />
     </div>
   )
 }

@@ -3,6 +3,7 @@
     android:description="@string/nfc_desc"
     android:requireDeviceUnlock="true">
     <aid-group android:category="other" android:description="@string/nfc_desc">
+        <aid-filter android:name="D2760000850101" />
         <aid-filter android:name="F0504C414345544101" />
     </aid-group>
 </host-apdu-service>

@@ -439,3 +439,22 @@
 .tap-amt{font-size:40px;font-weight:800;text-align:center;margin:8px 0}
 .tap-pulse{width:120px;height:120px;border-radius:50%;margin:16px auto;display:grid;place-items:center;border:3px solid currentColor;animation:tapp 1.6s ease-in-out infinite}
 @keyframes tapp{0%,100%{transform:scale(.94);opacity:.7}50%{transform:scale(1.04);opacity:1}}
+
+/* Tarjeta «Frente · oscura» (virtual y Placeta Tap). Medidas de la maqueta 856×540 en cqw. */
+.vcard{container-type:inline-size;position:relative;isolation:isolate;overflow:hidden;width:100%;max-width:420px;aspect-ratio:856/540;border-radius:3.74%/5.93%;background:#440099;color:#fff;box-shadow:0 22px 34px -22px #1a0044;transition:transform .2s,filter .2s;user-select:none;-webkit-user-select:none}
+.vcard:hover{transform:translateY(-3px)}
+.vcard.off{filter:grayscale(.9) brightness(.8)}
+.vcard>.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.vcard>.vc-pat{opacity:.38}
+.vcard.designed::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(135deg,rgba(34,0,77,.46),rgba(34,0,77,.08) 55%,rgba(34,0,77,.38));pointer-events:none}
+.vcard>img:not(.art),.vcard>span{position:absolute;z-index:2}
+.vcard img{-webkit-user-drag:none}
+.vc-logo{left:5.6cqw;top:5.6cqw;width:38.6cqw;height:auto}
+.vc-pz{right:6.1cqw;top:21.7cqw;width:14.5cqw;height:auto}
+.vc-plan{left:5.6cqw;bottom:5.6cqw;width:36.4cqw;height:auto}
+.vc-group{right:6.1cqw;bottom:5.6cqw;width:14.5cqw;height:14.1cqw;object-fit:cover;object-position:50% .015%}
+.vc-num{left:5.6cqw;bottom:14.6cqw;font-family:Sora,var(--display),sans-serif;font-weight:800;font-size:5cqw;letter-spacing:.08em;color:#fff;text-shadow:0 1px 6px rgba(20,0,60,.55)}
+.vc-st{right:6.1cqw;top:5.6cqw;font-weight:800;font-size:3cqw;background:rgba(255,255,255,.2);border:.3cqw solid rgba(255,255,255,.7);border-radius:99px;padding:.7cqw 2.6cqw;backdrop-filter:blur(4px)}
+.sheet .vcard{margin:0 auto 16px;max-width:340px}
+@media print{.vcard{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media(prefers-reduced-motion:reduce){.vcard{transition:none}.vcard:hover{transform:none}}

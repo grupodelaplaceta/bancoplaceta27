@@ -5,6 +5,7 @@ import { list, pick, eur, fmtDate } from '../../lib/shape'
 import { OpBtn } from './OpModal'
 import Consent from './Consent'
 import TapCards from './TapCards'
+import NfcEmit from './NfcEmit'
 import { CardFace, DesignMedia, uniqueDesigns, useCardDesigns } from './CardArt'
 import { buildAuth } from '../../lib/contract'
 import { useApp, Badge, Skel, ErrorBox, Empty, Icon, Modal, Spinner, Tabs, KV } from './ui'
@@ -32,7 +33,7 @@ function MyCards() {
   const cards = list(r.data, 'tarjetas')
   const owned = useRes('designs/comprados', tick)
   const { designOf, remember } = useCardDesigns(cards, list(owned.data, 'disenos'), iban)
-  const [paint, setPaint] = useState(null), [busy, setBusy] = useState('')
+  const [paint, setPaint] = useState(null), [busy, setBusy] = useState(''), [pay, setPay] = useState(null)
   const toggle = async (c) => {
     const ref = String(c.ref), next = isOff(c.estado) ? 'active' : 'suspended'
     setBusy(ref)
@@ -50,6 +51,7 @@ function MyCards() {
           return (
             <div key={ref} className="stack" style={{ gap: 8 }}>
               <CardFace card={c} design={designOf(c)} off={off} />
+              {isApp && !off && <button className="btn primary" onClick={() => setPay(c)}><Icon n="nfc" size={18} />Pagar con NFC</button>}
               {can('me:seguridad') && (
                 <div className="sheet-f" style={{ justifyContent: 'flex-start', margin: 0 }}>
                   <button className={'chipbtn' + (off ? '' : ' danger')} disabled={busy === ref} onClick={() => toggle(c)}>{busy === ref ? <Spinner /> : <><Icon n="lock" size={14} />{off ? 'Reactivar' : 'Suspender'}</>}</button>
@@ -61,6 +63,7 @@ function MyCards() {
           )
         })}
       </div>
+      {pay && <Modal title="Pagar con NFC" onClose={() => setPay(null)}><NfcEmit iban={iban} card={pay} last={pay.ultimos4 || pay.ultimos_4 || pay.last4} onClose={() => setPay(null)} /></Modal>}
       {paint && <PaintModal card={paint} current={designOf(paint)} iban={iban} onClose={() => setPaint(null)} onDone={(codigo) => { remember(String(paint.ref), codigo); setPaint(null); toast(codigo ? 'Diseño aplicado' : 'Diseño quitado'); bump() }} />}
     </>
   )

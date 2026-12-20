@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { runOp, newKey } from '../../lib/opsclient'
+import { request } from '../../lib/client'
 import { nfcSupported, readNfc, refFrom } from '../../lib/nfc'
 import { parseAmount, eur, pick } from '../../lib/shape'
 import { useApp, Icon, ErrorBox } from './ui'
@@ -30,11 +31,15 @@ export default function NfcPay() {
     stop(); ctl.current = new AbortController()
     try {
       const r = await readNfc({ signal: ctl.current.signal })
+      if (!r.ref && r.token) { // tarjeta virtual: se canjea el token de un solo uso por la referencia
+        const c = await request('/api/nfc/canjear', { method: 'POST', body: { token: r.token } })
+        setRef(c.ref); setStep('sign'); return
+      }
       if (!r.ref) { setNfcErr('La etiqueta no contiene una referencia de tarjeta válida. Puedes escribirla a mano.'); setManual(true); return }
       setRef(r.ref); setStep('sign')
     } catch (e) {
       if (e.nfc === 'abort') return
-      setNfcErr(e.nfc === 'denied' ? 'Has denegado el permiso de NFC. Puedes escribir la referencia a mano.' : e.message); setManual(true)
+      setNfcErr(e.nfc === 'denied' ? 'Has denegado el permiso de NFC. Puedes escribir la referencia a mano.' : e.message); setManual(!e.status)
     }
   }
   const sendManual = (e) => { e.preventDefault(); const r = refFrom(ref) || ref.trim(); if (r.length < 3) return; stop(); setRef(r); setStep('sign') }
@@ -94,7 +99,7 @@ export default function NfcPay() {
               <div className="sheet-f"><button type="button" className="btn" onClick={reset}>Cancelar</button><button className="btn primary" disabled={ref.trim().length < 3}>Continuar</button></div>
             </form>
           ) : (
-            <div className="sheet-f"><button className="btn" onClick={reset}>Cancelar</button><button className="btn" onClick={() => { stop(); setManual(true) }}>Escribir referencia</button></div>
+            <div className="sheet-f"><button className="btn" onClick={reset}>Cancelar</button>{nfcErr && <button className="btn primary" onClick={startTap}>Leer otra vez</button>}<button className="btn" onClick={() => { stop(); setManual(true) }}>Escribir referencia</button></div>
           )}
         </div>
       )}

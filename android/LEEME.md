@@ -42,5 +42,5 @@ seguridad de los datos, clasificación de contenido, acceso de prueba para los r
 
 ## Qué hace la app
 Bloqueo con PIN/huella tras 1 min en segundo plano, capturas de pantalla bloqueadas, solo HTTPS, enlaces externos fuera,
-selector de archivos para el logo, CSV en Descargas, NFC con tarjeta virtual (protocolo propio, no EMV:
-`POST /api/nfc/token` y `/api/nfc/verify` con `NFC_VERIFY_KEY`; AID `F0504C414345544101`).
+selector de archivos para el logo, CSV en Descargas, NFC con tarjeta virtual (etiqueta NDEF Tipo 4 por HCE, no EMV: AID `D2760000850101`;
+`POST /api/nfc/token`, `/api/nfc/canjear` para quien cobra con la app y `/api/nfc/verify` con `NFC_VERIFY_KEY` para terminales; el AID propio `F0504C414345544101` se mantiene por compatibilidad) y lector nativo para cobrar (`nfcRead`).
