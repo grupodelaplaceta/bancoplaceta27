@@ -8,6 +8,9 @@ Formato Keep a Changelog; versionado semantico.
 - App Android 26.27.4 (código 262704). Hay que publicar una APK nueva para que el NFC virtual funcione; la web sola no puede emular tarjetas.
 - Limitación: los tokens usados se recuerdan en memoria de cada instancia del servidor. No se ha podido probar el NFC en un móvil real.
 
+## Cotización voluntaria de periodos sin cotizar
+- En «Vida laboral» aparecen los periodos que no cotizaron (nóminas retrasadas o trabajo fuera de Placeta One). Puedes marcar los que quieras y abonar tú la cotización desde una cuenta personal; pasan a contar como cotizados. Es voluntario.
+
 ## Las fechas de vencimiento ya no inventan una hora
 - Un vencimiento llega como fecha sin hora («2026-12-19»). Se leía como medianoche UTC y en el detalle salía «1:00». Ahora una fecha sin hora se muestra solo como día.
 
