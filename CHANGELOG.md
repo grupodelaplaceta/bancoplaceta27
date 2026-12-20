@@ -8,6 +8,9 @@ Formato Keep a Changelog; versionado semantico.
 - App Android 26.27.4 (código 262704). Hay que publicar una APK nueva para que el NFC virtual funcione; la web sola no puede emular tarjetas.
 - Limitación: los tokens usados se recuerdan en memoria de cada instancia del servidor. No se ha podido probar el NFC en un móvil real.
 
+## Periodos que ya cotizaron en un sistema anterior
+- Al registrar un periodo anterior o una nómina retrasada, las empresas pueden marcar que ya cotizó en un sistema anterior: cuenta como cotizado, sin abonar nada.
+
 ## Pagas extra, contrato de trabajo y periodos anteriores
 - Empresas: activar o quitar las pagas extra de un trabajador (14 pagos: verano y Navidad, con la nómina de junio y la de diciembre), ver su contrato de trabajo, registrar una nómina retrasada y un periodo anterior fuera del sistema.
 - Personas: «Ver contrato» en Vida laboral y las pagas extra marcadas en «Mis nóminas».
