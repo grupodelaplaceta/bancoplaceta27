@@ -8,6 +8,10 @@ Formato Keep a Changelog; versionado semantico.
 - App Android 26.27.4 (código 262704). Hay que publicar una APK nueva para que el NFC virtual funcione; la web sola no puede emular tarjetas.
 - Limitación: los tokens usados se recuerdan en memoria de cada instancia del servidor. No se ha podido probar el NFC en un móvil real.
 
+## Pagas extra, contrato de trabajo y periodos anteriores
+- Empresas: activar o quitar las pagas extra de un trabajador (14 pagos: verano y Navidad, con la nómina de junio y la de diciembre), ver su contrato de trabajo, registrar una nómina retrasada y un periodo anterior fuera del sistema.
+- Personas: «Ver contrato» en Vida laboral y las pagas extra marcadas en «Mis nóminas».
+
 ## Cotización voluntaria de periodos sin cotizar
 - En «Vida laboral» aparecen los periodos que no cotizaron (nóminas retrasadas o trabajo fuera de Placeta One). Puedes marcar los que quieras y abonar tú la cotización desde una cuenta personal; pasan a contar como cotizados. Es voluntario.
 

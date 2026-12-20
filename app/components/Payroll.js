@@ -27,6 +27,10 @@ export default function Payroll({ cuenta } = {}) {
     catch (e) { setError(e) }
     finally { setBusy(false); bumpAll(); r.reload() }
   }
+  const verContrato = async (id) => {
+    setError(null)
+    try { const j = await api(`contratos-laborales/${id}`); setModal({ t: 'contrato', versiones: j.versiones || [] }) } catch (e) { setError(e) }
+  }
   const set = (k) => (e) => setModal((m) => ({ ...m, [k]: e.target.value }))
 
   return (
@@ -40,6 +44,7 @@ export default function Payroll({ cuenta } = {}) {
           {!gestiona && <p className="muted">Solo el titular o cotitular de la cuenta puede gestionar la plantilla.</p>}
           {gestiona && <div className="sheet-f" style={{ justifyContent: 'flex-start' }}>
             <button className="btn primary" onClick={() => abrir({ t: 'alta', trabajador_iban: '', trabajador_dip: '', bruto: '', inicio: hoy(), dia: '5' })}><Icon n="plus" size={18} />Dar de alta</button>
+            <button className="btn" onClick={() => abrir({ t: 'externo', trabajador_dip: '', inicio: '', fin: '', sueldo: '', tipo_fin: 'otra', notas: '' })}>Periodo anterior fuera del sistema</button>
           </div>}
           {gestiona && !contratos.length && <Empty icon="users" title="Sin trabajadores" text="Da de alta a la primera persona con el IBAN de su cuenta personal." />}
           <ul className="rows">
@@ -63,7 +68,7 @@ export default function Payroll({ cuenta } = {}) {
             {mias.map((n, i) => (
               <li key={i} className="row static">
                 <span className="dot in"><Icon n="receipt" size={18} /></span>
-                <span className="row-m"><b>{n.empresa}</b><small>{fmtDate(n.fecha)} · bruto {eur(n.bruto)} · retenido {eur(Number(n.cotizacion_trabajador) + Number(n.irp))}</small></span>
+                <span className="row-m"><b>{n.empresa}{n.tipo === 'extra' && ' · paga extra'}</b><small>{fmtDate(n.fecha)} · bruto {eur(n.bruto)} · retenido {eur(Number(n.cotizacion_trabajador) + Number(n.irp))}</small></span>
                 <strong className="amt sens">{eur(n.neto)}</strong>
               </li>
             ))}
@@ -84,6 +89,29 @@ export default function Payroll({ cuenta } = {}) {
           </form>
         </Modal>
       )}
+      {modal?.t === 'externo' && (
+        <Modal title="Periodo fuera del sistema" onClose={() => setModal(null)}>
+          <form onSubmit={(e) => { e.preventDefault(); enviar({ op: 'externo', empresa_iban: iban, trabajador_dip: modal.trabajador_dip, inicio: modal.inicio, fin: modal.fin, sueldo: modal.sueldo, tipo_fin: modal.tipo_fin, notas: modal.notas }, 'Periodo registrado') }}>
+            <p className="muted s">Tiempo que esta persona trabajó para tu empresa antes de Placeta One. Consta en su vida laboral; no cotiza, pero ella puede abonar la cotización si quiere.</p>
+            <label>DIP del trabajador<input className="mono" value={modal.trabajador_dip} onChange={set('trabajador_dip')} required autoComplete="off" spellCheck="false" /></label>
+            <label>Desde<input type="date" value={modal.inicio} onChange={set('inicio')} required /></label>
+            <label>Hasta<input type="date" value={modal.fin} onChange={set('fin')} required /></label>
+            <label>Sueldo bruto al mes<input type="number" inputMode="decimal" step="0.01" min="0" value={modal.sueldo} onChange={set('sueldo')} required /></label>
+            <label>Cómo terminó<select value={modal.tipo_fin} onChange={set('tipo_fin')}><option value="despido">Despido</option><option value="fin_contrato">Fin de contrato</option><option value="voluntaria">Baja voluntaria</option><option value="mutuo_acuerdo">Mutuo acuerdo</option><option value="otra">Otra</option></select></label>
+            <label>Notas<input value={modal.notas} onChange={set('notas')} maxLength={280} /></label>
+            <ErrorBox error={error} />
+            <div className="sheet-f"><button className="btn primary" disabled={busy}>{busy ? <Spinner /> : 'Registrar periodo'}</button></div>
+          </form>
+        </Modal>
+      )}
+      {modal?.t === 'contrato' && (
+        <Modal title="Contrato de trabajo" onClose={() => setModal(null)}>
+          {!modal.versiones.length && <p className="muted">Este contrato no tiene documento todavía.</p>}
+          {modal.versiones.map((v, i) => (
+            <details key={v.version} open={i === 0}><summary>Versión {v.version} · {fmtDate(v.emision)} · {v.motivo}</summary>
+              <pre className="mono s" style={{ whiteSpace: 'pre-wrap' }}>{v.texto}</pre><p className="muted s">Huella: {v.huella}</p></details>))}
+        </Modal>
+      )}
       {modal?.t === 'ficha' && (() => {
         const c = contratos.find((x) => x.id === modal.id)
         if (!c) return null
@@ -94,12 +122,15 @@ export default function Payroll({ cuenta } = {}) {
             {c.estado !== 'active' && <p><Badge>Baja</Badge> {c.motivo_baja}</p>}
             {k && <p>Próxima nómina {fmtDate(c.proximo_pago)}: recibe <b>{eur(k.neto)}</b> y a la empresa le cuesta <b>{eur(k.coste_empresa)}</b> (IRP {eur(k.irp)}, cotizaciones {eur(Number(k.cotizacion_trabajador) + Number(k.cotizacion_empresa))}).</p>}
             {c.aviso && <p role="alert">{c.aviso}</p>}
+            <p className="muted s">{c.pagas || 12} pagas al año{c.pagas_extra ? ': las extras (verano y Navidad) se pagan con la nómina de junio y la de diciembre.' : '.'}</p>
+            <div className="sheet-f" style={{ justifyContent: 'flex-start' }}><button className="btn" onClick={() => verContrato(c.id)}>Ver contrato de trabajo</button></div>
             <ErrorBox error={error} />
             {activo && (
               <>
                 {c.pagable && (modal.confirmar === 'pagar'
                   ? <div className="sheet-f"><button className="btn primary" disabled={busy} onClick={() => enviar({ op: 'pagar', contrato: c.id, fecha: c.proximo_pago }, 'Nómina pagada')}>{busy ? <Spinner /> : 'Confirmar pago'}</button></div>
                   : <div className="sheet-f"><button className="btn primary" onClick={() => setModal({ ...modal, confirmar: 'pagar' })}>Pagar ahora</button></div>)}
+                {c.estado === 'active' && <div className="sheet-f" style={{ justifyContent: 'flex-start' }}><button className="btn" disabled={busy} onClick={() => { if (window.confirm(c.pagas_extra ? 'Se quitarán las pagas extra: volverá a cobrar 12 pagas.' : 'Cobrará 14 pagas: las dos extras (verano y Navidad) se pagan con la nómina de junio y la de diciembre, por el mismo bruto.')) enviar({ op: 'extras', contrato: c.id, activar: !c.pagas_extra }, c.pagas_extra ? 'Pagas extra desactivadas' : 'Pagas extra activadas') }}>{c.pagas_extra ? 'Quitar pagas extra' : 'Activar pagas extra (14 pagos)'}</button></div>}
                 <label>Sueldo bruto al mes<input type="number" step="0.01" min="0" value={modal.bruto} onChange={set('bruto')} /></label>
                 <p className="muted s">Día de pago: el 5 de cada mes.</p>
                 <div className="sheet-f"><button className="btn" disabled={busy} onClick={() => enviar({ op: 'cambiar', contrato: c.id, bruto: modal.bruto }, 'Contrato actualizado')}>Guardar cambios</button></div>
@@ -108,10 +139,18 @@ export default function Payroll({ cuenta } = {}) {
                 <div className="sheet-f"><button className="btn" disabled={busy || modal.motivo.trim().length < 5} onClick={() => enviar({ op: 'baja', contrato: c.id, motivo: modal.motivo, tipo_baja: modal.tipo_baja || 'otra' }, 'Baja registrada')}>Dar de baja</button></div>
               </>
             )}
+            {gestiona && (
+              <details><summary>Registrar una nómina retrasada</summary>
+                <p className="muted s">Una nómina de un mes anterior que no se pagó por Placeta One. No mueve dinero y no cotiza: el trabajador puede abonar su cotización si quiere.</p>
+                <label>Fecha de la nómina<input type="date" value={modal.rfecha || ''} onChange={set('rfecha')} /></label>
+                <label>Sueldo bruto<input type="number" step="0.01" min="0" value={modal.rbruto || ''} onChange={set('rbruto')} /></label>
+                <label><input type="checkbox" checked={!!modal.rextra} onChange={(e) => setModal((m) => ({ ...m, rextra: e.target.checked }))} /> Es una paga extra (junio o diciembre)</label>
+                <div className="sheet-f"><button className="btn" disabled={busy || !modal.rfecha || !modal.rbruto} onClick={() => enviar({ op: 'retrasada', contrato: c.id, fecha: modal.rfecha, bruto: modal.rbruto, extra: !!modal.rextra }, 'Nómina retrasada registrada')}>Registrar</button></div>
+              </details>)}
             {c.nominas.length > 0 && (
               <>
-                <h4 className="mt">Nóminas pagadas</h4>
-                <ul className="rows">{c.nominas.map((n) => <li key={n.fecha} className="row static"><span className="row-m"><b>{fmtDate(n.fecha)}</b><small>bruto {eur(n.bruto)}</small></span><strong className="amt sens">{eur(n.neto)}</strong></li>)}</ul>
+                <h4 className="mt">Nóminas</h4>
+                <ul className="rows">{c.nominas.map((n) => <li key={n.fecha + n.tipo} className="row static"><span className="row-m"><b>{fmtDate(n.fecha)}{n.tipo === 'extra' && ' · paga extra'}</b><small>bruto {eur(n.bruto)}{n.pagada === false && ' · registrada, sin pago'}</small></span><strong className="amt sens">{eur(n.neto)}</strong></li>)}</ul>
               </>
             )}
           </Modal>

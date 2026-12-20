@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useRes, api } from '../../lib/client'
 import { eur, fmtDate } from '../../lib/shape'
 import { kindOf } from '../../lib/kinds'
-import { useApp, Skel, ErrorBox, Empty, Icon, Spinner, Badge } from './ui'
+import { useApp, Skel, ErrorBox, Empty, Icon, Spinner, Badge, Modal } from './ui'
 
 const FIN = { despido: 'Despido', fin_contrato: 'Fin de contrato', voluntaria: 'Baja voluntaria', mutuo_acuerdo: 'Mutuo acuerdo', otra: 'Otra' }
 const BONO = { activo: 'En curso', suspendido: 'En pausa (tienes contrato)', agotado: 'Cobrado entero' }
@@ -21,6 +21,8 @@ export default function VidaLaboral() {
     setBusy(true); setErr(null)
     try { await api('desempleo', { method: 'POST', body: {} }); toast('Bono de desempleo solicitado'); bumpAll(); r.reload() } catch (e) { setErr(e) } finally { setBusy(false) }
   }
+  const [ver, setVer] = useState(null)
+  const verContrato = async (id) => { setErr(null); try { const j = await api(`contratos-laborales/${id}`); setVer(j.versiones || []) } catch (e) { setErr(e) } }
   const pend = d.pendientes || []
   const personales = (accounts || []).filter((a) => kindOf(a.raw) === 'personal')
   const marcados = pend.filter((p) => sel[p.id])
@@ -76,9 +78,17 @@ export default function VidaLaboral() {
             <div key={c.id || c.contrato} className="row static">
               <span className="row-m"><b>{c.empresa}</b>{c.externo && <> <Badge>Fuera del sistema</Badge></>}
                 <small>{fmtDate(c.inicio)} → {c.fin ? fmtDate(c.fin) : 'vigente'}{c.fin && ` · ${FIN[c.tipo_fin] || 'Otra'}`} · {c.nominas} nóminas · cotizado {eur(c.cotizado_trabajador)}{c.periodos_pendientes > 0 && ` · ${c.periodos_pendientes} sin cotizar`}</small></span>
+              {c.contrato && <button type="button" className="btn" onClick={() => verContrato(c.contrato)}>Ver contrato</button>}
             </div>))}
         </div>
       </>}
+      {ver && (
+        <Modal title="Contrato de trabajo" onClose={() => setVer(null)}>
+          {!ver.length && <p className="muted">Este contrato no tiene documento todavía.</p>}
+          {ver.map((v, i) => (
+            <details key={v.version} open={i === 0}><summary>Versión {v.version} · {fmtDate(v.emision)} · {v.motivo}</summary>
+              <pre className="mono s" style={{ whiteSpace: 'pre-wrap' }}>{v.texto}</pre><p className="muted s">Huella: {v.huella}</p></details>))}
+        </Modal>)}
     </section>
   )
 }
