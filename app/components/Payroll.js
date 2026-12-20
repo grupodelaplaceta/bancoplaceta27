@@ -1,4 +1,5 @@
 'use client'
+import CotAnterior, { cotVacia, cotEnviar } from './CotAnterior'
 import { useState } from 'react'
 import { useRes, api } from '../../lib/client'
 import { eur, fmtDate } from '../../lib/shape'
@@ -44,7 +45,7 @@ export default function Payroll({ cuenta } = {}) {
           {!gestiona && <p className="muted">Solo el titular o cotitular de la cuenta puede gestionar la plantilla.</p>}
           {gestiona && <div className="sheet-f" style={{ justifyContent: 'flex-start' }}>
             <button className="btn primary" onClick={() => abrir({ t: 'alta', trabajador_iban: '', trabajador_dip: '', bruto: '', inicio: hoy(), dia: '5' })}><Icon n="plus" size={18} />Dar de alta</button>
-            <button className="btn" onClick={() => abrir({ t: 'externo', trabajador_dip: '', inicio: '', fin: '', sueldo: '', tipo_fin: 'otra', notas: '', cotizado: false })}>Periodo anterior fuera del sistema</button>
+            <button className="btn" onClick={() => abrir({ t: 'externo', trabajador_dip: '', inicio: '', fin: '', sueldo: '', tipo_fin: 'otra', notas: '', cotizado: false, cot: cotVacia() })}>Periodo anterior fuera del sistema</button>
           </div>}
           {gestiona && !contratos.length && <Empty icon="users" title="Sin trabajadores" text="Da de alta a la primera persona con el IBAN de su cuenta personal." />}
           <ul className="rows">
@@ -91,7 +92,7 @@ export default function Payroll({ cuenta } = {}) {
       )}
       {modal?.t === 'externo' && (
         <Modal title="Periodo fuera del sistema" onClose={() => setModal(null)}>
-          <form onSubmit={(e) => { e.preventDefault(); enviar({ op: 'externo', empresa_iban: iban, trabajador_dip: modal.trabajador_dip, inicio: modal.inicio, fin: modal.fin, sueldo: modal.sueldo, tipo_fin: modal.tipo_fin, notas: modal.notas, cotizado: !!modal.cotizado }, 'Periodo registrado') }}>
+          <form onSubmit={(e) => { e.preventDefault(); enviar({ op: 'externo', empresa_iban: iban, trabajador_dip: modal.trabajador_dip, inicio: modal.inicio, fin: modal.fin, sueldo: modal.sueldo, tipo_fin: modal.tipo_fin, notas: modal.notas, cotizado: !!modal.cotizado, cot: cotEnviar(modal.cot || cotVacia()) }, 'Periodo registrado') }}>
             <p className="muted s">Tiempo que esta persona trabajó para tu empresa antes de Placeta One. Consta en su vida laboral; no cotiza, pero ella puede abonar la cotización si quiere.</p>
             <label>DIP del trabajador<input className="mono" value={modal.trabajador_dip} onChange={set('trabajador_dip')} required autoComplete="off" spellCheck="false" /></label>
             <label>Desde<input type="date" value={modal.inicio} onChange={set('inicio')} required /></label>
@@ -99,6 +100,7 @@ export default function Payroll({ cuenta } = {}) {
             <label>Sueldo bruto al mes<input type="number" inputMode="decimal" step="0.01" min="0" value={modal.sueldo} onChange={set('sueldo')} required /></label>
             <label>Cómo terminó<select value={modal.tipo_fin} onChange={set('tipo_fin')}><option value="despido">Despido</option><option value="fin_contrato">Fin de contrato</option><option value="voluntaria">Baja voluntaria</option><option value="mutuo_acuerdo">Mutuo acuerdo</option><option value="otra">Otra</option></select></label>
             <label><input type="checkbox" checked={!!modal.cotizado} onChange={(e) => setModal((m) => ({ ...m, cotizado: e.target.checked }))} /> Ya cotizó en un sistema anterior (consta registrado): cuenta como cotizado</label>
+            {modal.cotizado && <CotAnterior v={modal.cot || cotVacia()} set={(c) => setModal((m) => ({ ...m, cot: c }))} />}
             <label>Notas<input value={modal.notas} onChange={set('notas')} maxLength={280} /></label>
             <ErrorBox error={error} />
             <div className="sheet-f"><button className="btn primary" disabled={busy}>{busy ? <Spinner /> : 'Registrar periodo'}</button></div>
@@ -147,7 +149,8 @@ export default function Payroll({ cuenta } = {}) {
                 <label>Sueldo bruto<input type="number" step="0.01" min="0" value={modal.rbruto || ''} onChange={set('rbruto')} /></label>
                 <label><input type="checkbox" checked={!!modal.rextra} onChange={(e) => setModal((m) => ({ ...m, rextra: e.target.checked }))} /> Es una paga extra (junio o diciembre)</label>
                 <label><input type="checkbox" checked={!!modal.rcot} onChange={(e) => setModal((m) => ({ ...m, rcot: e.target.checked }))} /> Ya cotizó en un sistema anterior (consta registrado)</label>
-                <div className="sheet-f"><button className="btn" disabled={busy || !modal.rfecha || !modal.rbruto} onClick={() => enviar({ op: 'retrasada', contrato: c.id, fecha: modal.rfecha, bruto: modal.rbruto, extra: !!modal.rextra, cotizado: !!modal.rcot }, 'Nómina retrasada registrada')}>Registrar</button></div>
+                {modal.rcot && <CotAnterior v={modal.rcotd || cotVacia()} set={(c) => setModal((m) => ({ ...m, rcotd: c }))} />}
+                <div className="sheet-f"><button className="btn" disabled={busy || !modal.rfecha || !modal.rbruto} onClick={() => enviar({ op: 'retrasada', contrato: c.id, fecha: modal.rfecha, bruto: modal.rbruto, extra: !!modal.rextra, cotizado: !!modal.rcot, cot: cotEnviar(modal.rcotd || cotVacia()) }, 'Nómina retrasada registrada')}>Registrar</button></div>
               </details>)}
             {c.nominas.length > 0 && (
               <>

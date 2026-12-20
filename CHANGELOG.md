@@ -8,6 +8,9 @@ Formato Keep a Changelog; versionado semantico.
 - App Android 26.27.4 (código 262704). Hay que publicar una APK nueva para que el NFC virtual funcione; la web sola no puede emular tarjetas.
 - Limitación: los tokens usados se recuerdan en memoria de cada instancia del servidor. No se ha podido probar el NFC en un móvil real.
 
+## Datos exactos de la cotización anterior
+- Al marcar que ya cotizó en un sistema anterior puedes indicar si se desconoce (norma actual), lo que pagaron exactamente trabajador y empresa, o el porcentaje del sueldo (total a mitades o cada parte), y si se pagaron impuestos y qué porcentaje.
+
 ## Periodos que ya cotizaron en un sistema anterior
 - Al registrar un periodo anterior o una nómina retrasada, las empresas pueden marcar que ya cotizó en un sistema anterior: cuenta como cotizado, sin abonar nada.
 
