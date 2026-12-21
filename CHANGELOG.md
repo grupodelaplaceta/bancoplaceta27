@@ -4,6 +4,7 @@ Formato Keep a Changelog; versionado semantico.
 ## Menú lateral agrupado y arranque más rápido
 - El menú lateral pasa de 15 entradas a 4 a la vista (Inicio, Movimientos, Transferencias, Tarjetas) más dos grupos plegables, «Mi dinero» (bonos, planes, loterías, nóminas, vida laboral) y «Gestión» (productos, documentos, por tu cargo, pasarela, NFC, organigrama, presupuestos, entidad). Ayuda, avisos y seguridad quedan abajo. Un grupo se abre solo si contiene la sección activa y se recuerda lo que plegó cada persona. En la barra compacta de iconos se ven todas. En móvil, «Más» usa los mismos grupos.
 - Al abrir la app se muestra el esqueleto de la propia app (barra lateral, cabecera y barra inferior) en vez de una pantalla de carga aparte, así nada salta cuando llegan los datos.
+- Retoque visual: menú lateral más limpio (línea que separa Ayuda/Avisos/Seguridad, sonido como icono junto al usuario) y barra inferior del móvil pegada abajo, con el icono activo en una píldora morada. En móvil se quita el botón de actualizar (se tira para refrescar). Las acciones rápidas ya no parten «Documentos».
 - Dentro de la APK, al abrir sin enlace se vuelve a la última sección que usaste.
 
 ## Tarjeta virtual «Frente · oscura» y NFC virtual (Placeta Tap en el móvil)

@@ -200,8 +200,7 @@ export default function Dashboard({ name }) {
           </nav>
           <div className="rail-f">
             {nav.filter(([k]) => FOOT.includes(k)).map(navBtn)}
-            <button className="nav" onClick={() => { setSound(!snd); setSnd(!snd) }}><Icon n={snd ? 'volume' : 'volumeoff'} size={20} />Sonidos: {snd ? 'sí' : 'no'}</button>
-            <div className="who"><span className="avatar">{String(name).slice(0, 1).toUpperCase()}</span><span className="who-n">{name}</span><form method="post" action="/api/auth/logout" style={{ display: 'contents' }}><button className="icon-btn" aria-label="Salir" title="Salir"><Icon n="logout" size={18} /></button></form></div>
+            <div className="who"><span className="avatar">{String(name).slice(0, 1).toUpperCase()}</span><span className="who-n">{name}</span><button className="icon-btn" aria-label={snd ? 'Silenciar sonidos' : 'Activar sonidos'} title={snd ? 'Sonidos: sí' : 'Sonidos: no'} onClick={() => { setSound(!snd); setSnd(!snd) }}><Icon n={snd ? 'volume' : 'volumeoff'} size={18} /></button><form method="post" action="/api/auth/logout" style={{ display: 'contents' }}><button className="icon-btn" aria-label="Salir" title="Salir"><Icon n="logout" size={18} /></button></form></div>
           </div>
         </aside>
 

@@ -476,3 +476,26 @@
 .boot .tabbar.boot-bar{display:flex;gap:10px;align-items:center;justify-content:space-around}
 .boot .boot-tab{width:44px;height:36px;border-radius:99px}
 @media(prefers-reduced-motion:reduce){.sk{animation:none}}
+
+/* Retoque: menú lateral y app móvil */
+.rail{padding-block:20px}
+.rail .grp-h{padding-top:14px}
+.rail-f{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.rail-f .nav{font-size:14px;padding:9px 16px;font-weight:600}
+.rail .nav{font-size:15px}
+.rail .nav.on{box-shadow:0 8px 18px -10px rgba(77,0,160,.7)}
+.qa{white-space:nowrap}.qa .qa-t{white-space:nowrap;word-break:normal;overflow-wrap:normal;font-size:14px}
+@media(min-width:901px) and (max-width:1320px){.qa{padding-inline:8px 12px;gap:8px}.qa .qa-t{font-size:13px}}
+@media(max-width:900px){
+  .topbar .icon-btn[aria-label*="ctualizar"],.topbar .icon-btn[title*="ctualizar"]{display:none}
+  .tabbar{left:0!important;right:0!important;bottom:0!important;border-radius:22px 22px 0 0!important;padding:8px 6px calc(8px + env(safe-area-inset-bottom))!important;background:rgba(255,255,255,.97)!important;box-shadow:0 -12px 30px -18px rgba(37,14,98,.45)!important;border:0!important}
+  .tabbar button{background:transparent!important;box-shadow:none!important;color:var(--mut)!important;font-size:11px;font-weight:700;gap:3px;padding:2px 0 0}
+  .tabbar button svg{width:22px;height:22px;box-sizing:content-box;padding:6px 18px;border-radius:99px;transition:background .2s,color .2s,transform .2s}
+  .tabbar button.on{color:var(--ink)!important}
+  .tabbar button.on svg{background:var(--grad,var(--brand));color:#fff;box-shadow:0 8px 16px -8px rgba(109,59,242,.9)}
+  .tabbar button:active svg{transform:scale(.92)}
+  .tabbar .nav-n{top:0;right:calc(50% - 26px)}
+  .main{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+}
+.rail .who{gap:6px}.rail .who-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rail .who .icon-btn{flex:none}
+.rail .who{padding:6px 4px;box-sizing:border-box;max-width:100%}.rail .who .icon-btn{width:34px;height:34px;min-height:0}
