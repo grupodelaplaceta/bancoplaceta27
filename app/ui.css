@@ -458,3 +458,21 @@
 .sheet .vcard{margin:0 auto 16px;max-width:340px}
 @media print{.vcard{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media(prefers-reduced-motion:reduce){.vcard{transition:none}.vcard:hover{transform:none}}
+
+/* Menú lateral agrupado y esqueleto de arranque */
+.grp{display:grid;gap:2px}
+.grp+.grp{margin-top:6px}
+.grp-b{display:grid;gap:2px}
+.grp-b[hidden]{display:none}
+.grp-h{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:transparent;padding:10px 16px 6px;font:800 11px/1 Sora,var(--display),sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);cursor:pointer;border-radius:99px}
+.grp-h:hover{color:var(--ink)}
+.grp-h svg{transition:transform .2s}
+.grp-h[aria-expanded="false"] svg{transform:rotate(-90deg)}
+.rail-f .nav{padding:8px 16px;font-size:14px}
+.rows-h{list-style:none;padding:14px 4px 4px;font:800 11px/1 Sora,var(--display),sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+@media(min-width:901px) and (max-width:1180px){.grp-h{display:none}.grp-b[hidden]{display:grid}.grp+.grp{margin-top:10px}}
+.boot .boot-nav{height:44px;border-radius:99px;margin:4px 6px}
+.boot .boot-t{height:34px;width:180px}
+.boot .tabbar.boot-bar{display:flex;gap:10px;align-items:center;justify-content:space-around}
+.boot .boot-tab{width:44px;height:36px;border-radius:99px}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}

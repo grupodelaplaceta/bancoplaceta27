@@ -1,6 +1,11 @@
 # Changelog
 Formato Keep a Changelog; versionado semantico.
 
+## Menú lateral agrupado y arranque más rápido
+- El menú lateral pasa de 15 entradas a 4 a la vista (Inicio, Movimientos, Transferencias, Tarjetas) más dos grupos plegables, «Mi dinero» (bonos, planes, loterías, nóminas, vida laboral) y «Gestión» (productos, documentos, por tu cargo, pasarela, NFC, organigrama, presupuestos, entidad). Ayuda, avisos y seguridad quedan abajo. Un grupo se abre solo si contiene la sección activa y se recuerda lo que plegó cada persona. En la barra compacta de iconos se ven todas. En móvil, «Más» usa los mismos grupos.
+- Al abrir la app se muestra el esqueleto de la propia app (barra lateral, cabecera y barra inferior) en vez de una pantalla de carga aparte, así nada salta cuando llegan los datos.
+- Dentro de la APK, al abrir sin enlace se vuelve a la última sección que usaste.
+
 ## Tarjeta virtual «Frente · oscura» y NFC virtual (Placeta Tap en el móvil)
 - Todas las tarjetas (virtuales y Placeta Tap) usan el diseño de la maqueta «Frente · oscura», sin frase: logo del banco, símbolo PZ de pago sin contacto, indicador Plan 2027 y logo del Grupo. El fondo es el diseño que lleve la tarjeta; sin diseño, el patrón de rosetas. Misma tarjeta en la web y en la pantalla móvil. Imágenes en `public/tarjeta/`.
 - **Pagar con NFC** en cada tarjeta activa (app Android): el móvil emula una etiqueta NFC Forum Tipo 4 (HCE, AID `D2760000850101`) con un registro NDEF `application/vnd.laplaceta.pay` que lleva un token de un solo uso de 60 s, más un AAR de la app. El token se consume cuando el lector termina de leer.

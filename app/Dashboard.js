@@ -30,7 +30,7 @@ import Help from './components/Help'
 import Services from './components/Services'
 import NfcPay from './components/NfcPay'
 import { soundEnabled, setSound } from '../lib/sound'
-import { useIsApp } from '../lib/appenv'
+import { useIsApp, detectApp } from '../lib/appenv'
 import { kindOf, HIDE, OPS_LABEL } from '../lib/kinds'
 import { TransferModal, DetailModal } from './components/Modals'
 import { sincronizar } from '../lib/archivo'
@@ -58,6 +58,25 @@ const VIEWS = {
   notifications: { slug: 'avisos',         label: 'Avisos',         icon: 'bell',    C: Notifications },
   security:      { slug: 'seguridad',      label: 'Seguridad',      icon: 'lock',    C: Security },
 }
+// Menú lateral agrupado: lo de cada día a la vista; el resto, plegado en dos grupos. Ayuda, avisos y seguridad quedan abajo.
+const GROUPS = [
+  ['main', null, ['overview', 'movements', 'transfers', 'cards']],
+  ['dinero', 'Mi dinero', ['bonos', 'plans', 'loterias', 'payroll', 'laboral']],
+  ['gestion', 'Gestión', ['services', 'documents', 'cargo', 'gateway', 'nfc', 'org', 'budgets', 'ops']],
+]
+const FOOT = ['help', 'notifications', 'security']
+function BootShell() { // esqueleto con la forma de la app mientras llegan los datos: las barras no «saltan»
+  return (
+    <div className="shell boot" role="status" aria-label="Abriendo tu banca">
+      <aside className="rail"><Brand />{[0, 1, 2, 3, 4, 5].map((i) => <span key={i} className="sk boot-nav" />)}</aside>
+      <div className="main">
+        <header className="topbar"><span className="sk boot-t" /></header>
+        <div className="sk-page"><span className="sk" style={{ height: 150, borderRadius: 28 }} /><span className="sk" style={{ height: 64, borderRadius: 99 }} /><span className="sk" style={{ height: 190 }} /></div>
+      </div>
+      <nav className="tabbar boot-bar" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="sk boot-tab" />)}</nav>
+    </div>
+  )
+}
 const ALIAS = { solicitar: 'productos' } // enlaces antiguos
 const parseHash = () => { const h = (typeof location !== 'undefined' ? location.hash : '').replace(/^#\/?/, '').split('/'); const slug = ALIAS[h[0]] || h[0]; return { v: Object.keys(VIEWS).find((k) => VIEWS[k].slug === slug) || 'overview', sub: h[1] || '' } }
 
@@ -65,7 +84,7 @@ export default function Dashboard({ name }) {
   const [raw, setRaw] = useState(null), [iban, setIbanS] = useState(''), [info, setInfo] = useState(null), [unread, setUnread] = useState(0)
   const [tick, setTick] = useState(0), [view, setView] = useState('overview'), [modal, setModal] = useState(null)
   const [toastMsg, setToastMsg] = useState(''), [loadErr, setLoadErr] = useState(null)
-  const [hide, setHide] = useState(false)
+  const [hide, setHide] = useState(false), [grp, setGrp] = useState({})
   const [noInstall, setNoInstall] = useState(true), [snd, setSnd] = useState(true)
   const lastSync = useRef(Date.now()), toastT = useRef(null)
   const [opsInfo, setOpsInfo] = useState(null), [sub, setSub] = useState(''), [hint, setHint] = useState(null)
@@ -94,7 +113,8 @@ export default function Dashboard({ name }) {
 
   useEffect(() => {
     setHide(store.get('pz:hide', false))
-    { const p = parseHash(); setView(p.v); setSub(p.sub) } setSnd(soundEnabled()); setNoInstall(store.get('pz:noinstall', false))
+    setGrp(store.get('pz:nav', {}))
+    { const p = parseHash(); const last = store.get('pz:last', ''); if (!location.hash && detectApp() && VIEWS[last] && last !== 'receipts') { setView(last); history.replaceState(null, '', '#/' + VIEWS[last].slug) } else { setView(p.v); setSub(p.sub) } } setSnd(soundEnabled()); setNoInstall(store.get('pz:noinstall', false))
     const onHash = () => { const p = parseHash(); setView(p.v); setSub(p.sub); setHint(null) }
     window.addEventListener('hashchange', onHash)
     loadAccounts(); loadUnread(); api('info').then(setInfo).catch(() => {})
@@ -146,6 +166,8 @@ export default function Dashboard({ name }) {
     fetch('/api/ops?iban=' + encodeURIComponent(iban), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => (d && d.none ? null : d)).then((d) => on && setOpsInfo(d)).catch(() => on && setOpsInfo(null))
     return () => { on = false }
   }, [iban, tick])
+  useEffect(() => { if (raw !== null) store.set('pz:last', view) }, [view, raw])
+  const toggleGrp = (id, open) => setGrp((g) => { const n = { ...g, [id]: !open }; store.set('pz:nav', n); return n })
   const lab = (k) => (k === 'ops' ? OPS_LABEL[kind] || VIEWS.ops.label : VIEWS[k].label)
   const nav = Object.entries(VIEWS).filter(([k, v]) => !(HIDE[kind] || []).includes(k) && (k !== 'receipts') && (k !== 'nfc' || isApp) && (!v.need || (v.need === 'cargo' ? hayCargo : v.need === 'ops' ? !!opsInfo : !!opsInfo?.ops?.some((o) => o.id === v.need.slice(3)))))
   const mobileMain = ['overview', 'movements', 'transfers', 'cards']
@@ -153,8 +175,9 @@ export default function Dashboard({ name }) {
   const Vk = (nav.some(([k]) => k === view) || view === 'receipts') ? view : 'overview'
   const SECONDARY = ['help', 'services']
   const V = VIEWS[Vk]
+  const navBtn = ([k, v]) => <button key={k} className={'nav' + (view === k ? ' on' : '')} aria-current={view === k ? 'page' : undefined} onClick={() => go(k)}><Icon n={v.icon} size={20} />{lab(k)}{k === 'notifications' && unread > 0 && <span className="nav-n">{unread}</span>}</button>
 
-  if (raw === null) return <BrandLoader full label="Abriendo tu banca" />
+  if (raw === null) return <BootShell />
 
   return (
     <AppCtx.Provider value={ctx}>
@@ -163,9 +186,20 @@ export default function Dashboard({ name }) {
         <aside className="rail">
           <Brand />
           <nav aria-label="Principal">
-            {nav.map(([k, v]) => <button key={k} className={'nav' + (view === k ? ' on' : '')} aria-current={view === k ? 'page' : undefined} onClick={() => go(k)}><Icon n={v.icon} size={20} />{lab(k)}{k === 'notifications' && unread > 0 && <span className="nav-n">{unread}</span>}</button>)}
+            {GROUPS.map(([id, title, keys]) => {
+              const items = nav.filter(([k]) => keys.includes(k))
+              if (!items.length) return null
+              const open = !title || (id in grp ? grp[id] : items.some(([k]) => k === view))
+              return (
+                <div className="grp" key={id}>
+                  {title && <button className="grp-h" aria-expanded={open} onClick={() => toggleGrp(id, open)}>{title}<Icon n="chev" size={16} /></button>}
+                  <div className="grp-b" hidden={!open}>{items.map(navBtn)}</div>
+                </div>
+              )
+            })}
           </nav>
           <div className="rail-f">
+            {nav.filter(([k]) => FOOT.includes(k)).map(navBtn)}
             <button className="nav" onClick={() => { setSound(!snd); setSnd(!snd) }}><Icon n={snd ? 'volume' : 'volumeoff'} size={20} />Sonidos: {snd ? 'sí' : 'no'}</button>
             <div className="who"><span className="avatar">{String(name).slice(0, 1).toUpperCase()}</span><span className="who-n">{name}</span><form method="post" action="/api/auth/logout" style={{ display: 'contents' }}><button className="icon-btn" aria-label="Salir" title="Salir"><Icon n="logout" size={18} /></button></form></div>
           </div>
@@ -237,7 +271,10 @@ export default function Dashboard({ name }) {
         {modal?.t === 'more' && (
           <Modal title="Más" onClose={closeModal}>
             <ul className="rows">
-              {nav.filter(([k]) => !mobileMain.includes(k)).map(([k, v]) => <li key={k}><button className="row" onClick={() => go(k)}><span className="dot in"><Icon n={v.icon} size={18} /></span><span className="row-m"><b>{lab(k)}</b>{k === 'notifications' && unread > 0 && <small>{unread} sin leer</small>}</span></button></li>)}
+              {[...GROUPS.slice(1), ['pie', 'Ayuda y cuenta', FOOT]].map(([id, title, keys]) => {
+                const items = nav.filter(([k]) => keys.includes(k) && !mobileMain.includes(k))
+                return items.length ? [<li key={id + 'h'} className="rows-h">{title}</li>, ...items.map(([k, v]) => <li key={k}><button className="row" onClick={() => go(k)}><span className="dot in"><Icon n={v.icon} size={18} /></span><span className="row-m"><b>{lab(k)}</b>{k === 'notifications' && unread > 0 && <small>{unread} sin leer</small>}</span></button></li>)] : null
+              })}
               <li><button className="row" onClick={() => { setSound(!snd); setSnd(!snd) }}><span className="dot in"><Icon n={snd ? 'volume' : 'volumeoff'} size={18} /></span><span className="row-m"><b>Sonidos</b><small>{snd ? 'Activados' : 'Silenciados'}</small></span></button></li>
               {!isApp && <li><a className="row" href={PLAY_URL} target="_blank" rel="noopener noreferrer"><span className="dot in"><Icon n="phone" size={18} /></span><span className="row-m"><b>App para Android</b><small>Disponible en Google Play</small></span></a></li>}
               {installable && <li><button className="row" onClick={install}><span className="dot in"><Icon n="download" size={18} /></span><span className="row-m"><b>Instalar app</b><small>Pantalla completa, sin barra del navegador</small></span></button></li>}
