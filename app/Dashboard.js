@@ -63,7 +63,7 @@ const VIEWS = {
 // Menú lateral agrupado: lo de cada día a la vista; el resto, plegado en dos grupos. Ayuda, avisos y seguridad quedan abajo.
 const GROUPS = [
   ['main', null, ['overview', 'movements', 'transfers', 'cards']],
-  ['dinero', 'Mi dinero', ['bonos', 'plans', 'loterias', 'payroll', 'laboral']],
+  ['dinero', 'Mi dinero', ['bonos', 'plans', 'becas', 'loterias', 'payroll', 'laboral']],
   ['gestion', 'Gestión', ['services', 'documents', 'cargo', 'gateway', 'nfc', 'org', 'budgets', 'ops']],
 ]
 const FOOT = ['help', 'notifications', 'security']
