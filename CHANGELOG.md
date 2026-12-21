@@ -7,6 +7,9 @@ Formato Keep a Changelog; versionado semantico.
 - Retoque visual: menú lateral más limpio (línea que separa Ayuda/Avisos/Seguridad, sonido como icono junto al usuario) y barra inferior del móvil pegada abajo, con el icono activo en una píldora morada. En móvil se quita el botón de actualizar (se tira para refrescar). Las acciones rápidas ya no parten «Documentos».
 - Dentro de la APK, al abrir sin enlace se vuelve a la última sección que usaste.
 
+## Becas: reembolsos, audiencia previa y recurso
+- Nueva sección «Becas» con los reembolsos de PostBecas que te reclaman, la audiencia previa de diez días y el botón para recurrir en treinta días (el recurso suspende el cobro de la deuda). Se oculta en cuentas Junior, de empresa e institucionales.
+
 ## Tarjeta virtual «Frente · oscura» y NFC virtual (Placeta Tap en el móvil)
 - Todas las tarjetas (virtuales y Placeta Tap) usan el diseño de la maqueta «Frente · oscura», sin frase: logo del banco, símbolo PZ de pago sin contacto, indicador Plan 2027 y logo del Grupo. El fondo es el diseño que lleve la tarjeta; sin diseño, el patrón de rosetas. Misma tarjeta en la web y en la pantalla móvil. Imágenes en `public/tarjeta/`.
 - **Pagar con NFC** en cada tarjeta activa (app Android): el móvil emula una etiqueta NFC Forum Tipo 4 (HCE, AID `D2760000850101`) con un registro NDEF `application/vnd.laplaceta.pay` que lleva un token de un solo uso de 60 s, más un AAR de la app. El token se consume cuando el lector termina de leer.

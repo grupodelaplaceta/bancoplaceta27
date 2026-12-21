@@ -12,6 +12,7 @@ import Movements from './components/Movements'
 import Transfers from './components/Transfers'
 import Cards from './components/Cards'
 import VidaLaboral from './components/VidaLaboral'
+import Becas from './components/Becas'
 import Receipts from './components/Receipts'
 import Plans from './components/Plans'
 import Notifications from './components/Notifications'
@@ -49,6 +50,7 @@ const VIEWS = {
   loterias:      { slug: 'loterias',       label: 'Loterías',       icon: 'gift',    C: Loterias },
   org:           { slug: 'organigrama',    label: 'Organigrama',    icon: 'tree',    C: Org,         need: 'op:org_ver' },
   budgets:       { slug: 'presupuestos',   label: 'Presupuestos',   icon: 'pie',     C: Budgets,     need: 'op:pres_ver' },
+  becas:         { slug: 'becas',          label: 'Becas',          icon: 'gift',    C: Becas },
   laboral:       { slug: 'vida-laboral',   label: 'Vida laboral',   icon: 'users',   C: VidaLaboral },
   payroll:       { slug: 'nominas',        label: 'Nóminas',        icon: 'users',   C: Payroll },
   ops:           { slug: 'entidad',        label: 'Entidad',        icon: 'users',   C: Console,     need: 'ops' },
