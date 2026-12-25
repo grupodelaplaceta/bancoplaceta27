@@ -1,6 +1,9 @@
 # Changelog
 Formato Keep a Changelog; versionado semantico.
 
+## Décimos: el color ya no cambia con el premio
+- El décimo conserva siempre el color del sorteo. Si hay premio solo cambia el texto del talón (estado y premio); sin premio, «Sin premio». Se acabó el dorado/gris.
+
 ## Menú lateral agrupado y arranque más rápido
 - El menú lateral pasa de 15 entradas a 4 a la vista (Inicio, Movimientos, Transferencias, Tarjetas) más dos grupos plegables, «Mi dinero» (bonos, planes, loterías, nóminas, vida laboral) y «Gestión» (productos, documentos, por tu cargo, pasarela, NFC, organigrama, presupuestos, entidad). Ayuda, avisos y seguridad quedan abajo. Un grupo se abre solo si contiene la sección activa y se recuerda lo que plegó cada persona. En la barra compacta de iconos se ven todas. En móvil, «Más» usa los mismos grupos.
 - Al abrir la app se muestra el esqueleto de la propia app (barra lateral, cabecera y barra inferior) en vez de una pantalla de carga aparte, así nada salta cuando llegan los datos.

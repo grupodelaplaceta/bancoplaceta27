@@ -36,7 +36,7 @@ function opcionesDecimo(lot, b, escala) {
     estado: b.estado === 'reembolsado' ? 'Reembolsado' : gana ? (b.premio.estado === 'pagado' ? 'Cobrado' : 'Premiado') : pierde ? 'Sin premio' : lot.estado === 'sorteada' ? 'Revelación' : 'Participa',
     premio: gana ? eur(b.premio.neto) : '', revelacion: !revelado && lot.revelacion ? fmtDate(lot.revelacion) : '',
     ...(escala ? { escala } : {}), imgk: lot.id + ':' + (im ? dd.v : '-'),
-    estilo: b.estado === 'reembolsado' ? 'refund' : gana ? 'win' : pierde ? 'lose' : 'normal',
+    estilo: 'normal', // el color no cambia con el premio; solo el texto
     color1: HEX.test(d.color1 || '') ? d.color1 : undefined, color2: HEX.test(d.color2 || '') ? d.color2 : undefined,
     tinte: HEX.test(d.logos_tinte || '') ? d.logos_tinte : undefined, logo: imgOk(d.logo) ? d.logo : null, foto: imgOk(d.foto) ? d.foto : null, patrocinadores: (d.patrocinadores || []).filter((p) => imgOk(p.logo)).slice(0, 6),
   }
