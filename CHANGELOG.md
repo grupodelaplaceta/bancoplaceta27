@@ -1,6 +1,10 @@
 # Changelog
 Formato Keep a Changelog; versionado semantico.
 
+## Mis hijos: cuentas Junior para tutores
+- Nueva sección «Mis hijos» (solo aparece si eres tutor o tutora): saldo, estado y membresía de cada cuenta Junior, con bloqueo de la cuenta, activar o desactivar la tarjeta y límites por operación, al día y al mes.
+- Pestaña «Impuestos»: los paga Capitalia y no se repercuten; si alguno se cobrara a la cuenta del menor se marca en rojo. Cuando lo paga Capitalia se descarga un justificante en PDF con el logo de Placeta Junior.
+
 ## Décimos: el color ya no cambia con el premio
 - El décimo conserva siempre el color del sorteo. Si hay premio solo cambia el texto del talón (estado y premio); sin premio, «Sin premio». Se acabó el dorado/gris.
 

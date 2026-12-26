@@ -499,3 +499,22 @@
 }
 .rail .who{gap:6px}.rail .who-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rail .who .icon-btn{flex:none}
 .rail .who{padding:6px 4px;box-sizing:border-box;max-width:100%}.rail .who .icon-btn{width:34px;height:34px;min-height:0}
+
+/* Familia: cuentas Junior de los hijos */
+.fm-card{display:grid;gap:14px}
+.fm-top{display:flex;align-items:center;gap:14px}
+.fm-av{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--ink,#250E62);color:#fff;font:800 18px var(--display,inherit);letter-spacing:.02em}
+.fm-id{display:grid;min-width:0;flex:1}.fm-id b{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fm-id small{color:var(--muted,#6b6590);font-variant-numeric:tabular-nums}
+.fm-bal{display:grid;text-align:right}.fm-bal small,.fm-limits small,.fm-stats small{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#6b6590)}.fm-bal b{font-size:22px;font-variant-numeric:tabular-nums}
+.fm-badges{display:flex;flex-wrap:wrap;gap:8px}
+.fm-tabs{display:flex;gap:6px;padding:4px;border-radius:999px;background:var(--pale,#EFE8FF);width:fit-content}
+.fm-tabs button{border:0;background:none;padding:8px 18px;border-radius:999px;font-weight:700;color:var(--ink,#250E62);cursor:pointer}
+.fm-tabs button.on{background:#fff;box-shadow:0 1px 4px rgba(37,14,98,.15)}
+.fm-sec{display:grid;gap:12px}.fm-h h4{margin:0}
+.fm-actions{display:flex;flex-wrap:wrap;gap:10px}
+.fm-limits,.fm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.fm-limits>div,.fm-stats>div{display:grid;gap:2px;padding:12px 14px;border-radius:16px;background:var(--pale,#EFE8FF)}
+.fm-limits b,.fm-stats b{font-size:16px;font-variant-numeric:tabular-nums}
+.fm-stats .fm-warn{background:#FFE9E6}.fm-stats .fm-warn b{color:#B42318}
+.fm-imp{align-items:center}.fm-r{display:grid;justify-items:end;gap:6px}
+@media (max-width:520px){.fm-top{flex-wrap:wrap}.fm-bal{text-align:left;width:100%}}

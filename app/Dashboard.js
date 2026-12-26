@@ -13,6 +13,7 @@ import Transfers from './components/Transfers'
 import Cards from './components/Cards'
 import VidaLaboral from './components/VidaLaboral'
 import Becas from './components/Becas'
+import Familia from './components/Familia'
 import Receipts from './components/Receipts'
 import Plans from './components/Plans'
 import Notifications from './components/Notifications'
@@ -50,6 +51,7 @@ const VIEWS = {
   loterias:      { slug: 'loterias',       label: 'Loterías',       icon: 'gift',    C: Loterias },
   org:           { slug: 'organigrama',    label: 'Organigrama',    icon: 'tree',    C: Org,         need: 'op:org_ver' },
   budgets:       { slug: 'presupuestos',   label: 'Presupuestos',   icon: 'pie',     C: Budgets,     need: 'op:pres_ver' },
+  familia:       { slug: 'familia',        label: 'Mis hijos',      icon: 'users',   C: Familia,     need: 'menores' },
   becas:         { slug: 'becas',          label: 'Becas',          icon: 'gift',    C: Becas },
   laboral:       { slug: 'vida-laboral',   label: 'Vida laboral',   icon: 'users',   C: VidaLaboral },
   payroll:       { slug: 'nominas',        label: 'Nóminas',        icon: 'users',   C: Payroll },
@@ -63,7 +65,7 @@ const VIEWS = {
 // Menú lateral agrupado: lo de cada día a la vista; el resto, plegado en dos grupos. Ayuda, avisos y seguridad quedan abajo.
 const GROUPS = [
   ['main', null, ['overview', 'movements', 'transfers', 'cards']],
-  ['dinero', 'Mi dinero', ['bonos', 'plans', 'becas', 'loterias', 'payroll', 'laboral']],
+  ['dinero', 'Mi dinero', ['familia', 'bonos', 'plans', 'becas', 'loterias', 'payroll', 'laboral']],
   ['gestion', 'Gestión', ['services', 'documents', 'cargo', 'gateway', 'nfc', 'org', 'budgets', 'ops']],
 ]
 const FOOT = ['help', 'notifications', 'security']
@@ -92,7 +94,8 @@ export default function Dashboard({ name }) {
   const [opsInfo, setOpsInfo] = useState(null), [sub, setSub] = useState(''), [hint, setHint] = useState(null)
   const isApp = useIsApp()
   // La sección «Por tu cargo» solo aparece si el banco devuelve alguna cuenta (con un Plone anterior a 0110 se oculta).
-  const [hayCargo, setHayCargo] = useState(false)
+  const [hayCargo, setHayCargo] = useState(false), [hayMenores, setHayMenores] = useState(false)
+  useEffect(() => { api('menores').then((d) => setHayMenores(!!d?.menores?.length)).catch(() => setHayMenores(false)) }, [tick])
   useEffect(() => {
     // Quien ya es titular de la cuenta de su entidad no la ve «por cargo», pero sí puede tener gastos o nóminas.
     Promise.all(['cargo', 'cargo/gastos', 'cargo/nominas', 'cargo/gestion'].map((p) => api(p).catch(() => null)))
@@ -171,7 +174,7 @@ export default function Dashboard({ name }) {
   useEffect(() => { if (raw !== null) store.set('pz:last', view) }, [view, raw])
   const toggleGrp = (id, open) => setGrp((g) => { const n = { ...g, [id]: !open }; store.set('pz:nav', n); return n })
   const lab = (k) => (k === 'ops' ? OPS_LABEL[kind] || VIEWS.ops.label : VIEWS[k].label)
-  const nav = Object.entries(VIEWS).filter(([k, v]) => !(HIDE[kind] || []).includes(k) && (k !== 'receipts') && (k !== 'nfc' || isApp) && (!v.need || (v.need === 'cargo' ? hayCargo : v.need === 'ops' ? !!opsInfo : !!opsInfo?.ops?.some((o) => o.id === v.need.slice(3)))))
+  const nav = Object.entries(VIEWS).filter(([k, v]) => !(HIDE[kind] || []).includes(k) && (k !== 'receipts') && (k !== 'nfc' || isApp) && (!v.need || (v.need === 'cargo' ? hayCargo : v.need === 'menores' ? hayMenores : v.need === 'ops' ? !!opsInfo : !!opsInfo?.ops?.some((o) => o.id === v.need.slice(3)))))
   const mobileMain = ['overview', 'movements', 'transfers', 'cards']
   const needsAccount = !accounts.length && !['notifications', 'security'].includes(view)
   const Vk = (nav.some(([k]) => k === view) || view === 'receipts') ? view : 'overview'

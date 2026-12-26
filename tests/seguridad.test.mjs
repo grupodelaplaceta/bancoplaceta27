@@ -36,3 +36,11 @@ test('una empresa no tiene operaciones de alcance global', () => {
   const ids = O.catalogoPublico('empresa').map((o) => o.id)
   for (const id of ['nominas_ver', 'planes_ver', 'solicitud_resolver', 'checkouts_ver', 'origen_retirar', 'cliente_crear', 'transferir']) assert.ok(!ids.includes(id), id)
 })
+
+test('control parental: solo ajustes conocidos y límites con dos decimales', async () => {
+  const B = await import(url(read('body.js').replace(/from '\.\/validate'/, `from '${validateUrl}'`)))
+  assert.deepEqual(B.SANITIZE.menorControl({ bloqueada: true, limite_operacion: '25,5', limite_diario: '', saldo: 9 }), { body: { bloqueada: true, limite_operacion: 25.5, limite_diario: null } })
+  assert.ok(B.SANITIZE.menorControl({ bloqueada: 'si' }).error)
+  assert.ok(B.SANITIZE.menorControl({ limite_mensual: -5 }).error)
+  assert.ok(B.SANITIZE.menorControl({ saldo: 1 }).error)
+})
