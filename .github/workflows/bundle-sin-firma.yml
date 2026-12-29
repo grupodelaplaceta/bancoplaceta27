@@ -1,6 +1,8 @@
 name: Bundle de release sin firmar
 
 on:
+  push:
+    branches: [build/bundle-sin-firma]
   workflow_dispatch:
 
 permissions:
