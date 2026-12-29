@@ -193,6 +193,8 @@ public class MainActivity extends Activity {
         // Transición de dominios: se admiten también los anteriores para que el acceso no se rompa durante el cambio.
         if (host.equals("bancoplaceta27.vercel.app") || host.equals("placetaid-web-plan2027.vercel.app")
                 || host.equals("banco.laplaceta.org") || host.equals("id27.laplaceta.org")) return true;
+        // Web pública del Grupo (textos legales, ayuda, contacto): se queda dentro de la app.
+        if (host.equals("laplaceta.org") || host.equals("www.laplaceta.org")) return true;
         return false;
     }
 

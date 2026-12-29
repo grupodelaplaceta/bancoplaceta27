@@ -1,6 +1,11 @@
 # Changelog
 Formato Keep a Changelog; versionado semantico.
 
+## Android 26.27.5: enlaces dentro de la app
+- Los enlaces a la web pública del Grupo (laplaceta.org) se abren dentro de la app y no en el navegador.
+- Sigue saliendo fuera solo lo que debe: correo, teléfono y la tienda de Google Play.
+- Hay que generar y publicar una APK nueva.
+
 ## Mis hijos: cuentas Junior para tutores
 - Nueva sección «Mis hijos» (solo aparece si eres tutor o tutora): saldo, estado y membresía de cada cuenta Junior, con bloqueo de la cuenta, activar o desactivar la tarjeta y límites por operación, al día y al mes.
 - Pestaña «Impuestos»: los paga Capitalia y no se repercuten; si alguno se cobrara a la cuenta del menor se marca en rojo. Cuando lo paga Capitalia se descarga un justificante en PDF con el logo de Placeta Junior.
