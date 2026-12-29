@@ -2,6 +2,21 @@ import { NextResponse } from 'next/server'
 import { appBase, readDip, setPending } from '../../lib/session'
 import { startSession } from '../../lib/login'
 
+/** true si PlacetaID indica que la persona tiene menos de 16 años o es una identidad Junior. */
+function esMenorDe16(x) {
+  if (!x || typeof x !== 'object') return false
+  const rol = String(x.role || x.rol || x.identity_type || x.tipo_identidad || '').toLowerCase()
+  if (/junior/.test(rol)) return true
+  const edad = Number(x.age ?? x.edad)
+  if (Number.isFinite(edad) && (x.age ?? x.edad) !== null && (x.age ?? x.edad) !== '' && edad < 16) return true
+  const nac = x.birth_date || x.birthdate || x.birthDate || x.fecha_nacimiento || x.nacimiento
+  if (nac) {
+    const t = Date.parse(nac)
+    if (!Number.isNaN(t)) { const lim = new Date(); lim.setFullYear(lim.getFullYear() - 16); if (t > lim.getTime()) return true }
+  }
+  return false
+}
+
 export const dynamic = 'force-dynamic'
 
 // El DIP (documento de identidad del cliente) viene en el perfil de PlacetaID.
@@ -53,6 +68,9 @@ export async function GET(req) {
     console.error('[placetaid] respuesta sin identificador. Campos:', Object.keys(d || {}).join(','), '| datos:', Object.keys(u || {}).join(','))
     return fail('PlacetaID no ha devuelto un identificador de usuario.')
   }
+  // Código Normativo Interno v5.0: los menores de 16 años no pueden usar el Banco de La Placeta (usan Capitalia Bank).
+  // Se rechaza con edad conocida < 16 o con una identidad Junior; sin edad registrada se tratan como mayores de 16 (regla por defecto).
+  if (esMenorDe16(u) || esMenorDe16(d)) return fail('El Banco de La Placeta es para personas de 16 años o más. Las personas menores usan Placeta Junior y Capitalia Bank con su tutor.')
   const dip = verified || readDip((n) => req.cookies.get(n)?.value, String(uid))
 
   // Si PlacetaID no trae el DIP, se lo pedimos al usuario (una sola vez).
