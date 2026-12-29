@@ -91,6 +91,9 @@ Formato Keep a Changelog; versionado semantico.
 - Sección «Bonos»: ver los publicados, solicitarlos y consultar su estado. Requiere Placeta One 0109.
 
 ## [Sin publicar]
+### Placeta Tap
+- Cobrar con Tap identifica la tarjeta por su número de serie, como al activarla. Ya no hace falta que la tarjeta lleve grabado el mensaje NDEF.
+- Aviso: el número de serie puede copiarse en algunas tarjetas NFC. El banco debe aceptar cobros solo con el serial.
 ### NFC
 - Los tokens NFC de un solo uso se marcan como usados en un almacén compartido (`NFC_STORE_URL`, `NFC_STORE_TOKEN`), no en la memoria de cada instancia. Sin almacén en producción el canje se rechaza.
 

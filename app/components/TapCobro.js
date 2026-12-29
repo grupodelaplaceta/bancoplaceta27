@@ -26,9 +26,9 @@ export default function TapCobro() {
     ctl.current = new AbortController()
     try {
       const x = await readNfc({ signal: ctl.current.signal })
-      if (!x.serial || !x.raw) throw new Error('La tarjeta no es una Placeta Tap válida.')
+      if (!x.serial) throw new Error('No se ha leído la tarjeta. Acércala de nuevo.')
       setStep('sending')
-      const d = await api('tap/cobrar', { method: 'POST', idem: idem.current, body: { iban, importe: n, uid: x.serial.toLowerCase(), contenido: x.raw, modo, ...(concepto && { concepto }) } })
+      const d = await api('tap/cobrar', { method: 'POST', idem: idem.current, body: { iban, importe: n, uid: x.serial.toLowerCase(), ...(x.raw && { contenido: x.raw }), modo, ...(concepto && { concepto }) } })
       setRes(d.cobro || d); setStep('done'); bumpAll(); toast('Cobro realizado')
     } catch (e) { if (e.nfc === 'abort') return; setErr(e); setStep('amount'); idem.current = newKey80() }
   }
