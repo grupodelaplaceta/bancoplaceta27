@@ -17,7 +17,15 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.13' }
+      # Clave temporal desechable: solo para que el build pase la comprobación de firma. No se usa para publicar.
+      - name: Clave temporal
+        run: keytool -genkeypair -keystore "$RUNNER_TEMP/tmp.jks" -storepass tmppass1 -keypass tmppass1 -alias tmp -dname "CN=tmp" -keyalg RSA -keysize 2048 -validity 1 -noprompt
       - run: gradle -p android bundleRelease --no-daemon
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/tmp.jks
+          ANDROID_KEYSTORE_PASSWORD: tmppass1
+          ANDROID_KEY_ALIAS: tmp
+          ANDROID_KEY_PASSWORD: tmppass1
       - uses: actions/upload-artifact@v4
         with:
           name: BancoLaPlaceta-bundle-sin-firma
