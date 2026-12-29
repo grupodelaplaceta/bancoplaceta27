@@ -16,7 +16,7 @@ export async function POST(req) {
   if (!sameOrigin(req)) return J(403, { error: { message: 'Origen no permitido.' } })
   if (!hit('nfcc:' + s.uid, 30, 60_000).ok) return J(429, { error: { message: 'Demasiados intentos. Espera un momento.' } })
   const { token } = await req.json().catch(() => ({}))
-  const r = consumeNfcToken(token)
+  const r = await consumeNfcToken(token)
   if (r.error) return J(r.status, { error: { message: r.status === 409 ? 'Esta tarjeta ya se ha usado. Pide al cliente que la active de nuevo.' : 'La tarjeta ha caducado. Pide al cliente que la active de nuevo.' } })
   return J(200, { ref: r.ref })
 }

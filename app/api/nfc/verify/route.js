@@ -14,7 +14,7 @@ export async function POST(req) {
   if (!key || !safeEqual(req.headers.get('x-nfc-key'), key)) return NextResponse.json({ ok: false, error: 'No autorizado.' }, { status: 401 })
   if (!hit('nfcv:' + (req.headers.get('x-forwarded-for') || 'x'), 120, 60_000).ok) return NextResponse.json({ ok: false, error: 'Demasiadas peticiones.' }, { status: 429 })
   const { token } = await req.json().catch(() => ({}))
-  const r = consumeNfcToken(token)
+  const r = await consumeNfcToken(token)
   if (r.error) return NextResponse.json({ ok: false, error: r.error }, { status: r.status })
   return NextResponse.json({ ok: true, ref: r.ref, iban: r.iban })
 }

@@ -91,6 +91,8 @@ Formato Keep a Changelog; versionado semantico.
 - Sección «Bonos»: ver los publicados, solicitarlos y consultar su estado. Requiere Placeta One 0109.
 
 ## [Sin publicar]
+### NFC
+- Los tokens NFC de un solo uso se marcan como usados en un almacén compartido (`NFC_STORE_URL`, `NFC_STORE_TOKEN`), no en la memoria de cada instancia. Sin almacén en producción el canje se rechaza.
 
 ### Añadido
 - Loterías: ver las loterías de tu banco, comprar boletos con una cuenta personal tuya (mayores de 18), ver tus números y cobrar premios con el ISLG ya retenido. Ruta `/api/bank/loterias` → `/api/v1/me/loterias`. Justificante de abono de cada premio cobrado. Cada décimo es una imagen de 1600 × 940 px que se puede descargar en PNG.
