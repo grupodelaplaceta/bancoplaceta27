@@ -77,7 +77,7 @@ export async function GET(req) {
   if (!dip) { const r = NextResponse.redirect(base + '/dip'); setPending(r, { uid, name }); r.cookies.delete('pid_state'); return r }
 
   const r = NextResponse.redirect(base + '/')
-  const err = await startSession(r, { uid, name, dip, verify: !verified })
+  const err = await startSession(r, { uid, name, dip, verify: !verified, proof: typeof d.identity_proof === 'string' ? d.identity_proof : undefined })
   if (err) return fail(err)
   r.cookies.delete('pid_state')
   return r
