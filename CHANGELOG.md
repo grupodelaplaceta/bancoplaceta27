@@ -1,6 +1,10 @@
 # Changelog
 Formato Keep a Changelog; versionado semantico.
 
+## Fecha de nacimiento obligatoria
+- Al entrar se envía a Placeta One el comprobante de PlacetaID, que trae la fecha de nacimiento, para que la guarde.
+- Si no consta, no se abre la sesión y se pide registrarla en PlacetaID. Las sesiones ya abiertas sin fecha tampoco se renuevan: vuelven a pasar por PlacetaID.
+
 ## Mis hijos: cuentas Junior para tutores
 - Nueva sección «Mis hijos» (solo aparece si eres tutor o tutora): saldo, estado y membresía de cada cuenta Junior, con bloqueo de la cuenta, activar o desactivar la tarjeta y límites por operación, al día y al mes.
 - Pestaña «Impuestos»: los paga Capitalia y no se repercuten; si alguno se cobrara a la cuenta del menor se marca en rojo. Cuando lo paga Capitalia se descarga un justificante en PDF con el logo de Placeta Junior.

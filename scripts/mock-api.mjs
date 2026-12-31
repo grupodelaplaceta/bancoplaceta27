@@ -124,7 +124,7 @@ http.createServer(async (req, res) => {
     const mins = Math.min(60, Number(b.minutos) || 15), token = 'pus_' + crypto.randomBytes(16).toString('hex')
     const exp = Date.now() + mins * 60000
     sessions.set(token, { dip: b.dip, exp, perms: b.permisos || ['me:read'] })
-    return send(res, 201, { token, expira: iso(exp), permisos: b.permisos })
+    return send(res, 201, { token, expira: iso(exp), permisos: b.permisos, nacimiento_registrado: process.env.SIN_NACIMIENTO !== '1' })
   }
 
   // --- Usuario: Bearer pus_… ---
